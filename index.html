@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programa de creación de códigos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏷️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<!-- =====================================================================
+     CONFIGURACIÓN: esto es lo ÚNICO que debes cambiar.
+     1. Pega aquí los datos de tu proyecto de Firebase
+        (Configuración del proyecto > Tus apps > Configuración del SDK).
+     2. Escribe el correo del dueño (el mismo que pongas en firestore.rules).
+     ===================================================================== -->
+<script>
+window.CONFIG = {
+  empresa: "Caribe Gru · Manabique Logistics · ALOPSA",
+  ownerEmail: "TU_CORREO@empresa.com",
+  firebase: {
+    apiKey: "PEGA_AQUI_TU_API_KEY",
+    authDomain: "tu-proyecto.firebaseapp.com",
+    projectId: "tu-proyecto",
+    storageBucket: "tu-proyecto.appspot.com",
+    messagingSenderId: "000000000000",
+    appId: "1:000000000000:web:0000000000000000"
+  }
+};
+</script>
+<!-- ===================================================================== -->
+
+<style>
+:root{
+  --bg:#E8ECEB; --surface:#F7F9F8; --ink:#16262A; --muted:#566769; --line:#C6D0CE;
+  --accent:#0D6B56; --accent-ink:#FFFFFF; --accent-soft:#D6EBE3;
+  --warn:#9A5F0A; --warn-bg:#FAEDD3; --danger:#A3302A; --danger-bg:#F7DFDB;
+  --label:#FFFFFF; --label-line:#16262A;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F181A; --surface:#162325; --ink:#E2EBE9; --muted:#93A5A4; --line:#2A3B3E;
+    --accent:#45C29C; --accent-ink:#06201A; --accent-soft:#173A31;
+    --warn:#E8AE55; --warn-bg:#382A12; --danger:#EF8478; --danger-bg:#3C1C19;
+    --label:#1D2D30; --label-line:#93A5A4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F181A; --surface:#162325; --ink:#E2EBE9; --muted:#93A5A4; --line:#2A3B3E;
+  --accent:#45C29C; --accent-ink:#06201A; --accent-soft:#173A31;
+  --warn:#E8AE55; --warn-bg:#382A12; --danger:#EF8478; --danger-bg:#3C1C19;
+  --label:#1D2D30; --label-line:#93A5A4;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 20px 64px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Header */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0 18px;border-bottom:2px solid var(--ink)}
+.top h1{margin:0;font-stretch:78%;font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1;letter-spacing:-.01em}
+.top p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.role{display:inline-block;padding:3px 10px;border:1.5px solid currentColor;border-radius:999px;font-weight:600;font-size:13px}
+.role.owner{color:var(--accent)} .role.auth{color:var(--ink)} .role.none{color:var(--warn)}
+.live{display:inline-flex;align-items:center;gap:6px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live.on i{background:var(--accent)}
+
+/* Banner */
+.banner{margin-top:16px;padding:12px 16px;border-radius:8px;background:var(--warn-bg);color:var(--ink);border-left:5px solid var(--warn);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.danger{background:var(--danger-bg);border-left-color:var(--danger)}
+.banner strong{font-weight:700}
+
+/* Search: the label-maker strip */
+.search{margin:26px 0 14px;position:relative}
+.search input{width:100%;font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:600;font-size:clamp(18px,2.6vw,24px);padding:18px 120px 18px 22px;border:2px solid var(--ink);border-radius:6px;background:var(--label);color:var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.search input::placeholder{color:var(--muted);font-weight:500}
+.search .count{position:absolute;right:20px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 8px}
+.btn{border:1.5px solid var(--ink);background:transparent;padding:10px 18px;border-radius:6px;font-weight:600;font-size:15px}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.danger.solid{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:5px 11px;font-size:13.5px}
+.btn.link{border:none;padding:4px 6px;text-decoration:underline;text-underline-offset:3px}
+.spacer{flex:1}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-top:18px;overflow-x:auto}
+.tab{border:none;background:none;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--warn);color:var(--surface);font-size:12px;text-align:center}
+
+.filters{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);padding:5px 12px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+
+/* Rows */
+.list{background:var(--surface);border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(120px,170px) 1fr 110px 150px 120px 150px;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:none}
+.row.head{background:var(--bg);font-size:13px;color:var(--muted);font-weight:600;padding:8px 16px}
+.row .ins{font-weight:500}
+.row .meta{color:var(--muted);font-size:14px}
+.row .acts{display:flex;gap:6px;justify-content:flex-end}
+.code{display:inline-block;font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:600;font-size:14.5px;padding:3px 10px 3px 14px;border:1.5px solid var(--label-line);border-radius:3px;background:var(--label);position:relative;white-space:nowrap}
+.code::before{content:"";position:absolute;left:4px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--label-line)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:3px;margin-left:8px;vertical-align:2px}
+.tag.new{background:var(--accent);color:var(--accent-ink)}
+.tag.upd{background:var(--accent-soft);color:var(--ink)}
+.row.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+@media (prefers-reduced-motion: reduce){.row.flash{animation:none;background:var(--accent-soft)}}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.more{display:block;margin:14px auto 0}
+
+@media (max-width:760px){
+  .row.head{display:none}
+  .row{grid-template-columns:1fr auto;grid-template-areas:"code acts" "ins ins" "meta meta";gap:6px 10px}
+  .row .c-code{grid-area:code} .row .acts{grid-area:acts}
+  .row .ins{grid-area:ins} .row .c-un,.row .c-cat,.row .c-upd{display:none}
+  .row .m-mobile{display:block;grid-area:meta}
+  .search input{padding-right:22px}
+  .search .count{position:static;transform:none;display:block;margin-top:12px}
+}
+.m-mobile{display:none;color:var(--muted);font-size:14px}
+
+/* Requests & log */
+.req{padding:14px 16px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.req:first-child{border-top:none}
+.req .body{flex:1;min-width:240px}
+.req .title{font-weight:600}
+.req .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.state{font-size:13px;font-weight:700;padding:2px 8px;border-radius:3px}
+.state.pending{background:var(--warn-bg);color:var(--warn)}
+.state.approved{background:var(--accent-soft);color:var(--accent)}
+.state.rejected{background:var(--danger-bg);color:var(--danger)}
+.alert-mark{color:var(--danger);font-weight:700}
+
+/* Modal */
+dialog{border:2px solid var(--ink);border-radius:10px;padding:0;background:var(--surface);color:var(--ink);width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 48px)}
+dialog::backdrop{background:rgba(10,20,22,.55)}
+.m-head{padding:18px 22px 6px}
+.m-head h2{margin:0;font-stretch:85%;font-weight:800;font-size:24px;line-height:1.15}
+.m-head p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.m-body{padding:10px 22px 6px;overflow:auto;max-height:calc(100vh - 230px)}
+.m-foot{padding:14px 22px 18px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:10px}
+.field{margin:12px 0}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.field input,.field select{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.field input.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:600}
+.field .inline{display:flex;gap:8px}
+.field .inline input{flex:1}
+.field.bad input{border-color:var(--danger)}
+.msg{font-size:14px;margin-top:5px}
+.msg.err{color:var(--danger)} .msg.warn{color:var(--warn)} .msg.ok{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.note{padding:10px 12px;border-radius:6px;background:var(--warn-bg);font-size:14px;margin:12px 0}
+.note.danger{background:var(--danger-bg)}
+.note.ok{background:var(--accent-soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.stat{border:1.5px solid var(--line);border-radius:6px;padding:8px 10px}
+.stat b{display:block;font-size:22px;font-stretch:85%}
+.stat span{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+.tbl table{border-collapse:collapse;width:100%;font-size:13.5px}
+.tbl th,.tbl td{text-align:left;padding:6px 9px;border-top:1px solid var(--line);white-space:nowrap}
+.tbl th{background:var(--bg);border-top:none;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+details.help{margin-top:28px;border-top:1.5px solid var(--line);padding-top:14px;color:var(--muted);font-size:15px;max-width:72ch}
+details.help summary{cursor:pointer;color:var(--ink);font-weight:600}
+
+/* Toasts */
+#toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(420px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--surface);padding:12px 14px;border-radius:8px;font-size:15px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+.toast.danger{background:var(--danger);color:#fff}
+.toast .btn{border-color:currentColor;color:inherit;padding:5px 10px;font-size:13.5px;white-space:nowrap}
+.toast .btn:hover{background:transparent;text-decoration:underline}
+
+/* --- versión basada en el maestro --- */
+.top .company{margin:0 0 6px;color:var(--muted);font-size:14px;font-weight:600}
+.row{grid-template-columns:minmax(130px,180px) 1fr 150px 90px 120px 150px}
+.row .c-use{text-align:right;font-variant-numeric:tabular-nums}
+.codebtn{border:none;background:none;padding:0;text-align:left}
+.codebtn:hover .code{background:var(--accent-soft)}
+.dup{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:3px;margin-left:8px;vertical-align:2px;background:var(--warn-bg);color:var(--warn)}
+.overview{margin:18px 0 4px;font-size:15.5px;color:var(--muted);max-width:80ch}
+.overview b{color:var(--ink);font-weight:700}
+.overview .btn.link{font-size:15px;color:var(--warn);padding:0 2px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:14px 0 10px}
+.toolbar .sel{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);font-weight:600}
+.toolbar select{font:inherit;font-size:15px;color:var(--ink);padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);min-width:170px;max-width:260px}
+.toolbar .chips{display:flex;gap:6px;flex-wrap:wrap}
+.series{font-size:14px;color:var(--muted);margin-top:6px}
+.series .code{font-size:13px;margin:3px 4px 0 0}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:8px 0;font-size:15px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+@media (max-width:520px){.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+.names{display:grid;grid-template-columns:70px 1fr 70px;gap:6px 10px;align-items:center}
+.names input{font:inherit;padding:7px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.names .n{color:var(--muted);font-size:13px;text-align:right}
+@media (max-width:760px){
+  .row{grid-template-columns:1fr auto}
+  .row .c-bod,.row .c-use{display:none}
+  .toolbar select{min-width:0;max-width:none;width:100%}
+  .toolbar .sel{flex:1 1 140px}
+}
+
+/* --- versión independiente (Firebase) --- */
+.row{grid-template-columns:minmax(130px,170px) 1fr 200px 110px 150px}
+.fam{display:inline-block;font-size:12px;padding:1px 7px;border-radius:3px;margin:2px 6px 0 0;border:1px solid var(--line);color:var(--muted)}
+.fam.sub{border-color:var(--accent);color:var(--accent)}
+.cam{display:inline-block;margin-left:8px;font-size:13px;color:var(--muted)}
+.auth{max-width:420px;margin:8vh auto 0;background:var(--surface);border:2px solid var(--ink);border-radius:10px;padding:26px 26px 22px;box-shadow:6px 6px 0 var(--ink)}
+.auth h2{margin:0 0 4px;font-stretch:85%;font-weight:800;font-size:26px}
+.auth .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.auth .switch{margin-top:14px;font-size:15px;color:var(--muted)}
+.auth .btn.primary{width:100%;margin-top:8px;padding:12px}
+.setup{max-width:72ch;margin:6vh auto;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:24px 28px}
+.setup h2{margin-top:0}
+.setup code{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:14px;background:var(--bg);padding:1px 5px;border-radius:3px}
+.photo{width:100%;max-height:340px;object-fit:contain;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:block}
+.photo-ph{display:flex;align-items:center;justify-content:center;height:120px;border:1.5px dashed var(--line);border-radius:8px;color:var(--muted);font-size:14px;text-align:center;padding:10px}
+.photo-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sugg{border:1.5px dashed var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13px;margin-left:8px}
+.urow{display:grid;grid-template-columns:1fr 1fr 190px;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.urow:first-child{border-top:none}
+.urow select{font:inherit;padding:7px 9px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.urow .em{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.btn.signout{font-size:13.5px;padding:4px 10px}
+@media (max-width:760px){
+  .row{grid-template-columns:1fr auto}
+  .row .c-bod,.row .c-use,.row .c-fam{display:none}
+  .urow{grid-template-columns:1fr}
+}
+
+.tab .n.muted{background:var(--muted)}
+
+/* --- maestros por empresa --- */
+.segs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.seg{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;text-align:left;min-width:150px}
+.seg b{font-size:16px;font-stretch:85%;font-weight:800}
+.seg span{font-size:12.5px;color:var(--muted)}
+.seg[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.seg[aria-pressed="true"] span{color:var(--surface);opacity:.8}
+.fam.emp{font-weight:700;border-color:transparent}
+.fam.emp-gruas{background:var(--warn-bg);color:var(--warn)}
+.fam.emp-alopsa{background:var(--accent-soft);color:var(--accent)}
+.pick{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.pick:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.pick input{margin-top:4px;accent-color:var(--accent)}
+.pick span{display:flex;flex-direction:column}
+.pick small{color:var(--muted);font-size:13.5px}
+@media (max-width:520px){.seg{flex:1 1 30%;min-width:0;padding:8px 10px}}
+</style>
+</head>
+<body>
+<section id="setup" class="setup" hidden>
+  <h2>Falta conectar el programa</h2>
+  <p>Este archivo todavía no tiene los datos de tu base de datos. Ábrelo con el Bloc de notas (o cualquier editor de texto), busca el bloque que dice <code>CONFIGURACIÓN</code> cerca del inicio y:</p>
+  <ol>
+    <li>Pega los datos de tu proyecto de Firebase en <code>firebase</code>.</li>
+    <li>Escribe el correo del dueño en <code>ownerEmail</code>.</li>
+  </ol>
+  <p>Guarda el archivo y vuelve a abrir la página.</p>
+</section>
+
+<div id="authScreen" hidden></div>
+<div id="waitScreen" hidden></div>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div>
+      <p class="company" id="company">Caribe Gru · Manabique Logistics · ALOPSA</p>
+      <h1>Programa de creación de códigos</h1>
+      <p>Maestros de códigos de insumos, en tiempo real</p>
+    </div>
+    <div class="who" id="who"><span class="live" id="live"><i></i><span>Conectando…</span></span></div>
+  </header>
+
+  <nav class="segs" id="maestroSwitch" aria-label="Maestro"></nav>
+
+  <div id="banner"></div>
+
+  <div class="search">
+    <label for="q" class="sr-only">Buscar código o descripción</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Buscar código o descripción en los maestros">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="btnAdd" disabled>Agregar</button>
+    <button class="btn" id="btnImport" disabled>Subir Excel</button>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+    <span class="spacer"></span>
+    <button class="btn" id="btnDownload" disabled>Descargar maestro</button>
+    <button class="btn" id="btnSettings" hidden>Contraseña del Excel</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="codigos" aria-selected="true">Códigos</button>
+    <button class="tab" role="tab" data-tab="solicitudes" aria-selected="false">Solicitudes<span class="n" id="reqN" hidden></span></button>
+    <button class="tab" role="tab" data-tab="usuarios" aria-selected="false" hidden>Usuarios<span class="n" id="usrN" hidden></span></button>
+    <button class="tab" role="tab" data-tab="papelera" aria-selected="false">Papelera<span class="n muted" id="trashN" hidden></span></button>
+    <button class="tab" role="tab" data-tab="movimientos" aria-selected="false">Movimientos</button>
+  </nav>
+
+  <main id="view"><div class="empty">Cargando el maestro…</div></main>
+
+  <details class="help">
+    <summary>Cómo usar el programa</summary>
+    <p><b>Maestros:</b> hay dos maestros separados. <b>Grúas</b> reúne a Caribe Gru, S.A. y Manabique Logistics, S.A.; <b>ALOPSA</b> es el de Asistencia y Logística Portuaria. Arriba eliges cuál ver, o Todos para buscar en los dos. Cada maestro tiene su propia numeración, y las descripciones repetidas se revisan dentro de cada uno.</p>
+    <p><b>Buscar:</b> escribe parte del código o de la descripción. Filtra por familia, subfamilia o serie (el inicio del código, como T- o P-).</p>
+    <p><b>Crear un código:</b> toca Agregar, elige la empresa (eso decide a qué maestro va), la serie (el programa te propone el próximo número libre, o escribe tú el código), la familia y la subfamilia, y agrega la foto. No se puede guardar un código que ya existe ni una descripción que ya tiene otro código.</p>
+    <p><b>Solicitar un código:</b> si no eres persona autorizada, el botón dice Solicitar código. Llenas los datos (el código puede quedar vacío) y la solicitud le llega al dueño, que asigna el código y la autoriza o la rechaza.</p>
+    <p><b>Permisos:</b> el dueño da acceso en la pestaña Usuarios. Autorizado crea y edita directamente; Colaborador solo solicita; Solo lectura consulta y descarga. Eliminar códigos y subir un Excel siempre requiere la autorización del dueño.</p>
+    <p><b>Papelera:</b> los códigos eliminados van a la Papelera con todos sus datos y su foto. Desde ahí se recuperan con un toque. Solo el dueño puede eliminarlos definitivamente.</p>
+    <p><b>Actualizar desde OneDrive:</b> toca Subir Excel y elige el archivo de tu carpeta Maestro de Codigos. El programa detecta a qué maestro pertenece por la columna Empresa o el nombre del archivo; puedes cambiarlo antes de cargar.</p>
+    <p><b>Descargar:</b> genera un solo Excel bloqueado con una hoja por maestro (Grúas y ALOPSA), o solo el que elijas.</p>
+  </details>
+</div>
+
+<dialog id="modal" aria-labelledby="mTitle"></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, query, where, orderBy, limit, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const CFG = window.CONFIG || {};
+const OWNER_EMAIL = String(CFG.ownerEmail || "").trim().toLowerCase();
+const FAMILIAS = ["Nacional", "Extranjero", "Nacional y extranjero"];
+const SUBFAMILIAS = ["Insumos", "Repuestos", "Lubricantes", "Servicios", "Herramientas", "Combustible", "Equipo", "Llantas", "Mangueras", "Filtros"];
+const MAESTROS = {
+  alopsa:{ key:"alopsa", name:"ALOPSA", full:"Asistencia y Logística Portuaria, S.A.", meta:"base/meta", prefix:"c_", empresas:["ALOPSA"] },
+  gruas:{ key:"gruas", name:"Grúas", full:"Caribe Gru y Manabique Logistics", meta:"base/meta_gruas", prefix:"g_", empresas:["Caribe Gru, S.A.", "Manabique Logistics, S.A."] }
+};
+const MKEYS = ["alopsa", "gruas"];
+const EMPRESAS = ["ALOPSA", "Caribe Gru, S.A.", "Manabique Logistics, S.A."];
+const ROLES = { autorizado:"Autorizado", colaborador:"Colaborador", lector:"Solo lectura", pendiente:"Pendiente", bloqueado:"Sin acceso" };
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+const normCode = s => String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+const normText = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const codeId = (c, m = FM) => MAESTROS[m || "alopsa"].prefix + [...normCode(c)].map(ch => /[A-Za-z0-9_-]/.test(ch) ? ch : "~" + ch.codePointAt(0).toString(16) + ".").join("");
+const clean = s => String(s ?? "").trim();
+// Maestro activo para validar y sugerir códigos (cada maestro tiene su propia numeración y descripciones).
+let FM = "alopsa";
+const inM = c => (c.maestro || "alopsa") === FM;
+function empresaToMaestro(e){ const n = normText(e); if (!n) return ""; if (/caribe|manabique|gru/.test(n)) return "gruas"; if (/alopsa|asistencia|logistica portuaria/.test(n)) return "alopsa"; return ""; }
+function normEmpresa(e){ const n = normText(e); if (/manabique/.test(n)) return "Manabique Logistics, S.A."; if (/caribe|gru/.test(n)) return "Caribe Gru, S.A."; if (/alopsa|asistencia|portuaria/.test(n)) return "ALOPSA"; return ""; }
+const empresaOf = c => c.empresa || ((c.maestro || "alopsa") === "gruas" ? "Caribe Gru, S.A." : "ALOPSA");
+const empresaShort = e => /manabique/i.test(e) ? "Manabique" : /caribe/i.test(e) ? "Caribe Gru" : "ALOPSA";
+const ik = (m, n) => (m || "alopsa") + "|" + n;
+const num = n => Number(n || 0).toLocaleString("es-GT");
+const rtf = new Intl.RelativeTimeFormat("es", { numeric:"auto" });
+function ago(ts){
+  if (!ts) return "";
+  const d = (ts - Date.now()) / 1000, a = Math.abs(d);
+  if (a < 60) return "hace un momento";
+  if (a < 3600) return rtf.format(Math.round(d/60), "minute");
+  if (a < 86400) return rtf.format(Math.round(d/3600), "hour");
+  if (a < 86400*30) return rtf.format(Math.round(d/86400), "day");
+  return new Date(ts).toLocaleDateString("es-GT", { day:"numeric", month:"short", year:"numeric" });
+}
+const fmtDate = ts => ts ? new Date(ts).toLocaleString("es-GT", { dateStyle:"short", timeStyle:"short" }) : "";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const bytes = s => new TextEncoder().encode(s).length;
+function seriesOf(code){
+  const c = normCode(code);
+  const m = c.match(/^([A-Z]+)-/); if (m) return m[1] + "-";
+  if (/^[\d.\-]+$/.test(c)) return "Numéricos";
+  return "Otros";
+}
+const normFamilia = v => { const n = normText(v); if (!n) return ""; if (n.includes("nacional") && n.includes("extranj")) return "Nacional y extranjero"; if (n.startsWith("nac")) return "Nacional"; if (n.startsWith("ext") || n.startsWith("imp")) return "Extranjero"; return ""; };
+const normSub = v => { const n = normText(v); if (!n) return ""; return SUBFAMILIAS.find(s => normText(s) === n || normText(s).startsWith(n) || n.startsWith(normText(s).slice(0, -1))) || ""; };
+const SUB_KW = [
+  ["Servicios", /^(servicio|reparacion|fabricacion|mantenimiento|instalacion|cambio de|mano de obra|rectificacion|torneado)/],
+  ["Filtros", /\bfiltro/], ["Llantas", /\b(llanta|llantas)\b/], ["Mangueras", /\bmanguera/],
+  ["Combustible", /^(diesel|gasolina|combustible)\b/],
+  ["Lubricantes", /\b(aceite|lubricante|grasa|refrigerante|valvulina|liquido de frenos)/],
+  ["Herramientas", /\b(alicate|desarmador|martillo|broca|herramienta|juego de llaves|pinza|cincel|esmeril|taladro|tenaza)/],
+  ["Equipo", /\b(generador|compresor|planta electrica|hidrolavadora)\b/],
+  ["Repuestos", /\b(cojinete|rodo|empaque|sello|bushing|piston|sensor|relay|starter|alternador|bujia|candela|resorte|clutch|valvula|retenedor|faja|bomba|kit de|rodamiento|cruceta|pastilla|zapata|amortiguador|switch|solenoide|selenoide|inyector|turbo|radiador|termostato)/],
+  ["Insumos", /\b(tornillo|tuerca|arandela|roldana|pintura|thinner|thiner|spray|espray|tape|cinta|guante|lija|disco de corte|electrodo|limpiador|desengrasante|detergente|cable|codo|union|adaptador|abrazadera|silicon|pegamento)/]
+];
+const suggestSub = d => { const t = normText(d); for (const [k, re] of SUB_KW) if (re.test(t)) return k; return ""; };
+
+/* ================= state ================= */
+const S = {
+  auth:null, db:null, me:null, uid:null, owner:false, role:"pendiente",
+  metas:{ alopsa:null, gruas:null }, metaSeen:{}, chunks:new Map(), baseKey:"", base:new Map(),
+  over:new Map(), overSeen:false, codes:new Map(), hay:new Map(), insumoIdx:new Map(), m:"",
+  bodegaNames:{}, ownerInfo:null, users:new Map(), requests:[], log:[],
+  q:"", tab:"codigos", filter:"todos", bodega:"", serie:"", familia:"", subfamilia:"", sort:"codigo", limit:200,
+  loaded:false, firstReqs:true, firstUsers:true, flashIds:new Set(), unsubs:[]
+};
+const RECENT_MS = 7 * 86400 * 1000;
+const authorized = () => S.owner || S.role === "autorizado";
+const canRequest = () => S.owner || S.role === "autorizado" || S.role === "colaborador";
+function nameOf(id){
+  if (!id) return "Alguien";
+  if (id === S.uid) return "Tú";
+  if (S.ownerInfo && S.ownerInfo.uid === id) return S.ownerInfo.name || "Dueño";
+  const u = S.users.get(id); return (u && (u.name || u.email)) || "Alguien";
+}
+const bodegaLabel = b => b ? (S.bodegaNames[b] ? `${b} ${S.bodegaNames[b]}` : b) : "Sin bodega";
+
+/* ================= db helpers ================= */
+const R = p => doc(S.db, ...p.split("/"));
+const C = p => collection(S.db, ...p.split("/"));
+const dset = (p, d) => setDoc(R(p), d);
+const dupd = (p, d) => updateDoc(R(p), d);
+const ddel = p => deleteDoc(R(p));
+const dget = p => getDoc(R(p));
+const dadd = (p, d) => addDoc(C(p), d);
+
+/* ================= toasts & modal ================= */
+function toast(text, opts = {}){
+  const t = h("div", { class:"toast" + (opts.danger ? " danger" : ""), role:opts.danger ? "alert" : "status" }, h("span", { text }));
+  if (opts.action) t.append(h("button", { class:"btn", onclick:() => { t.remove(); opts.action.fn(); } }, opts.action.label));
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), opts.ms || 6000);
+}
+const modal = $("#modal");
+function openModal({ title, intro, body, foot }){
+  modal.replaceChildren(
+    h("div", { class:"m-head" }, h("h2", { id:"mTitle", text:title }), intro ? h("p", { text:intro }) : null),
+    h("div", { class:"m-body" }, body),
+    h("div", { class:"m-foot" }, foot));
+  if (!modal.open) modal.showModal();
+}
+const closeModal = () => modal.open && modal.close();
+function errText(e){
+  const c = e && e.code;
+  if (c === "permission-denied") return "No tienes permiso para hacer este cambio.";
+  if (c === "resource-exhausted") return "Se alcanzó el límite de uso de la base de datos por hoy. Intenta más tarde.";
+  if (c === "unavailable") return "Sin conexión con la base de datos. Revisa tu internet.";
+  if (c === "invalid-argument") return "El dato es demasiado grande para guardarse.";
+  return (e && e.message && !String(c || "").includes("/")) ? e.message : "Algo falló. Intenta de nuevo.";
+}
+
+/* ================= data model ================= */
+// fila compacta: [codigo, insumo, bodega, veces, fecha, proveedor, documento, createdAt, updatedAt, source, createdBy, familia, subfamilia, foto, empresa]
+function rowToObj(r){
+  return { codigo:r[0], insumo:r[1] || "", bodega:r[2] || "", veces:r[3] || 0, fecha:r[4] || "", proveedor:r[5] || "", documento:r[6] || "",
+    createdAt:r[7] || 0, updatedAt:r[8] || r[7] || 0, source:r[9] || "excel", createdBy:r[10] || "", familia:r[11] || "", subfamilia:r[12] || "", foto:!!r[13], empresa:r[14] || "" };
+}
+function objToRow(o){
+  return [o.codigo, o.insumo || "", o.bodega || "", Number(o.veces) || 0, o.fecha || "", o.proveedor || "", o.documento || "",
+    o.createdAt || 0, o.updatedAt || o.createdAt || 0, o.source || "excel", o.createdBy || "", o.familia || "", o.subfamilia || "", o.foto ? 1 : 0, o.empresa || ""];
+}
+function overToObj(d){
+  return { codigo:normCode(d.codigo), insumo:d.insumo || "", bodega:d.bodega || "", veces:d.veces || 0, fecha:d.fecha || "", proveedor:d.proveedor || "",
+    documento:d.documento || "", createdAt:d.createdAt || 0, updatedAt:d.updatedAt || d.createdAt || 0, source:d.source || "manual",
+    createdBy:d.createdBy || "", updatedBy:d.updatedBy || "", familia:d.familia || "", subfamilia:d.subfamilia || "", foto:!!d.foto,
+    maestro:d.maestro || "alopsa", empresa:d.empresa || "" };
+}
+function rebuildBase(){
+  const keys = [];
+  for (const m of MKEYS){
+    const meta = S.metas[m]; if (!meta) continue;
+    const ids = meta.chunks || [];
+    if (!ids.every(id => S.chunks.has(id))) return false;
+    keys.push(m + ":" + meta.importId + ":" + ids.length);
+  }
+  const key = keys.join("|");
+  if (key === S.baseKey) return true;
+  const base = new Map();
+  for (const m of MKEYS){
+    const meta = S.metas[m]; if (!meta) continue;
+    for (const id of meta.chunks || []){
+      let rows = [];
+      const ch = S.chunks.get(id);
+      if (Array.isArray(ch.rows)) rows = ch.rows; else { try { rows = JSON.parse(ch.data || "[]"); } catch {} }
+      for (const r of rows){ const o = rowToObj(r); o.maestro = m; base.set(codeId(r[0], m), o); }
+    }
+  }
+  S.base = base; S.baseKey = key;
+  return true;
+}
+function merge(){
+  const codes = new Map(S.base);
+  for (const [id, d] of S.over){ if (d.deleted) codes.delete(id); else codes.set(id, overToObj(d)); }
+  S.codes = codes; S.hay = new Map(); S.insumoIdx = new Map();
+  for (const [id, c] of codes){
+    S.hay.set(id, normText(c.codigo + " " + c.insumo) + " " + c.codigo.toLowerCase());
+    const n = normText(c.insumo); if (!n) continue;
+    const k = ik(c.maestro, n);
+    const arr = S.insumoIdx.get(k); if (arr) arr.push(id); else S.insumoIdx.set(k, [id]);
+  }
+}
+function dupsOf(id){ const c = S.codes.get(id); if (!c) return []; return (S.insumoIdx.get(ik(c.maestro, normText(c.insumo))) || []).filter(x => x !== id); }
+function dupStats(){ let groups = 0, codes = 0; for (const [k, a] of S.insumoIdx) if (a.length > 1 && (!S.m || k.startsWith(S.m + "|"))){ groups++; codes += a.length; } return { groups, codes }; }
+const viewCodes = () => S.m ? [...S.codes.values()].filter(c => c.maestro === S.m) : [...S.codes.values()];
+function refresh(){
+  if (!S.metaSeen.alopsa || !S.metaSeen.gruas || !S.overSeen) return;
+  if (!rebuildBase()) return;
+  merge();
+  if (!S.loaded){ S.loaded = true; setLive(true, "En vivo"); }
+  $("#btnDownload").disabled = S.codes.size === 0;
+  const tn = trashItems().length; $("#trashN").hidden = !tn; $("#trashN").textContent = tn;
+  renderSwitch();
+  if (S.tab === "codigos") renderCodes(); else { $("#count").textContent = `${num(viewCodes().length)} códigos`; if (S.tab === "papelera") renderTrash(); }
+}
+
+/* ================= validation & suggestion ================= */
+function tokens(s){ return new Set(normText(s).split(" ").filter(w => w.length > 2)); }
+function similar(insumo, selfId){
+  const a = tokens(insumo); if (a.size < 2) return [];
+  const out = [];
+  for (const [id, c] of S.codes){
+    if (id === selfId || !inM(c)) continue;
+    const b = tokens(c.insumo); if (!b.size) continue;
+    let inter = 0; for (const w of a) if (b.has(w)) inter++;
+    if (!inter) continue;
+    const j = inter / (a.size + b.size - inter);
+    if (j >= 0.6) out.push({ c, j });
+  }
+  return out.sort((x,y) => y.j - x.j).slice(0, 3).map(x => x.c);
+}
+function validate(d, selfId, opts = {}){
+  const errors = {}, warnings = [];
+  const dm = empresaToMaestro(d.empresa);
+  if (dm) FM = dm; else if (!opts.noEmpresa) errors.empresa = "Elige la empresa.";
+  const c = normCode(d.codigo);
+  if (!c){ if (!opts.codeOptional) errors.codigo = "Escribe el código."; }
+  else if (c.length > 60) errors.codigo = "El código no puede pasar de 60 caracteres.";
+  else {
+    const id = codeId(c);
+    if (id !== selfId && S.codes.has(id)) errors.codigo = `El código ${c} ya existe: ${S.codes.get(id).insumo || "(sin descripción)"}.`;
+    else if (!selfId && trashData(id)) warnings.push(`El código ${c} está en la papelera (${trashData(id).insumo || "sin descripción"}). Puedes recuperarlo desde la Papelera; si lo guardas aquí, se usará para este insumo nuevo.`);
+    else if (!selfId && S.requests.some(r => r.status === "pending" && r.type === "add" && r.id !== opts.requestId && r.payload?.codigo && codeId(r.payload.codigo, empresaToMaestro(r.payload.empresa) || "alopsa") === id))
+      warnings.push(`Ya hay una solicitud pendiente con el código ${c}.`);
+  }
+  const n = normText(d.insumo);
+  const prev = selfId ? S.codes.get(selfId) : null;
+  const changed = !prev || normText(prev.insumo) !== n;
+  if (!n) errors.insumo = "Escribe la descripción del insumo.";
+  else if (changed){
+    const others = (S.insumoIdx.get(ik(FM, n)) || []).filter(x => x !== selfId);
+    if (others.length) errors.insumo = `Esta descripción ya está registrada en el maestro ${MAESTROS[FM].name} con el código ${others.map(x => S.codes.get(x).codigo).join(", ")}.`;
+    else { const sim = similar(d.insumo, selfId); if (sim.length) warnings.push("Parecidos ya registrados: " + sim.map(s => `${s.codigo} (${s.insumo})`).join(", ") + "."); }
+  }
+  return { errors, warnings, ok:Object.keys(errors).length === 0 };
+}
+function seriesCodes(prefix){
+  const re = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\d+)$");
+  const out = [];
+  for (const c of S.codes.values()){ if (!inM(c)) continue; const m = c.codigo.match(re); if (m) out.push({ c, n:parseInt(m[1], 10), w:m[1].length }); }
+  return out;
+}
+function prefixForBodega(b){
+  const counts = {};
+  for (const c of S.codes.values()) if (c.bodega === b){ const m = c.codigo.match(/^([A-Z]+-)/); if (m) counts[m[1]] = (counts[m[1]] || 0) + 1; }
+  const best = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+  return best ? best[0] : null;
+}
+function suggestCode(typed, serie){
+  const t = normCode(typed);
+  let prefix = null;
+  const m = t.match(/^(.*?)(\d*)$/);
+  if (t && m && m[1]) prefix = m[1];
+  if (!prefix && serie) prefix = serie;
+  if (!prefix) return null;
+  const list = seriesCodes(prefix);
+  const nums = list.map(x => x.n).sort((a,b) => a - b);
+  let N = 0;
+  nums.forEach((n, i) => { if (n > 0 && (i + 1) / n > 0.5) N = n; });
+  if (!N && nums.length) N = nums[nums.length - 1];
+  const wAt = {}; for (const x of list) if (x.n === N) wAt[x.w] = (wAt[x.w] || 0) + 1;
+  const W = Number((Object.entries(wAt).sort((a,b) => b[1]-a[1])[0] || ["3"])[0]);
+  const make = k => prefix + String(k).padStart(W, "0");
+  let n = N + 1; while (S.codes.has(codeId(make(n)))) n++;
+  return { code:make(n), prefix, list };
+}
+
+/* ================= photos ================= */
+async function compressImage(file){
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation:"from-image" }); }
+  catch { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  let max = 900, out = "";
+  for (let pass = 0; pass < 4; pass++){
+    const sc = Math.min(1, max / Math.max(src.width, src.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(src.width * sc); cv.height = Math.round(src.height * sc);
+    cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
+    for (const q of [0.75, 0.6, 0.45]){ out = cv.toDataURL("image/jpeg", q); if (out.length < 300000) return out; }
+    max = Math.round(max * 0.7);
+  }
+  return out;
+}
+async function loadPhoto(id){ try { const s = await dget("photos/" + id); return s.exists() ? s.data().data : null; } catch { return null; } }
+
+/* ================= writes ================= */
+async function addLog(type, codigo, detalle){
+  try { await dadd("log", { ts:Date.now(), type, codigo:codigo || "", detalle:detalle || "", by:S.uid }); } catch (e){ console.warn("log", e); }
+}
+function fields(d){ const e = normEmpresa(d.empresa); return { insumo:clean(d.insumo), familia:clean(d.familia), subfamilia:clean(d.subfamilia), empresa:e, maestro:empresaToMaestro(e) || "alopsa" }; }
+async function savePhoto(id, photo){
+  if (!photo || !photo.changed) return null;
+  if (photo.data){ await dset("photos/" + id, { data:photo.data, ts:Date.now(), by:S.uid }); return true; }
+  try { await ddel("photos/" + id); } catch {}
+  return false;
+}
+async function createCode(d, meta, photo){
+  const id = codeId(d.codigo, empresaToMaestro(d.empresa) || "alopsa");
+  if (S.codes.has(id)) throw { message:`El código ${normCode(d.codigo)} ya existe.` };
+  const snap = await dget("codes/" + id);
+  if (snap.exists() && !snap.data().deleted) throw { message:`El código ${normCode(d.codigo)} ya existe.` };
+  const now = Date.now();
+  const hasPhoto = !!(photo && photo.data);
+  if (hasPhoto) await dset("photos/" + id, { data:photo.data, ts:now, by:S.uid });
+  await dset("codes/" + id, { codigo:normCode(d.codigo), ...fields(d), bodega:"", veces:0, fecha:"", proveedor:"", documento:"", foto:hasPhoto,
+    createdAt:now, createdBy:meta.by || S.uid, updatedAt:now, updatedBy:S.uid, source:meta.source || "manual", approvedBy:meta.approvedBy || null, deleted:false });
+}
+async function updateCode(id, d, meta = {}, photo){
+  const prev = S.codes.get(id);
+  if (!prev) throw { message:"El código ya no existe." };
+  const ph = await savePhoto(id, photo);
+  await dset("codes/" + id, { ...prev, ...fields(d), foto: ph === null ? !!prev.foto : ph, updatedAt:Date.now(), updatedBy:meta.by || S.uid, approvedBy:meta.approvedBy || null, deleted:false });
+}
+// Eliminar manda el código a la papelera: se guardan todos sus datos (y su foto) para poder recuperarlo.
+async function deleteCode(id, meta = {}){
+  const prev = S.codes.get(id);
+  const now = Date.now();
+  await dset("codes/" + id, { ...(prev || {}), codigo:prev ? prev.codigo : "", deleted:true, deletedAt:now, deletedBy:S.uid, requestedBy:meta.by || null, updatedAt:now });
+}
+function trashData(id){
+  const t = S.over.get(id);
+  if (!t || !t.deleted || t.purged) return null;
+  return { ...(S.base.get(id) || {}), ...t };
+}
+async function restoreCode(id, meta = {}){
+  const t = trashData(id);
+  if (!t) throw { message:"Ese código ya no está en la papelera." };
+  if (S.codes.has(id)) throw { message:`Ya existe un código activo ${t.codigo}.` };
+  const o = overToObj(t), now = Date.now();
+  await dset("codes/" + id, { ...o, deleted:false, updatedAt:now, updatedBy:meta.by || S.uid, restoredAt:now, approvedBy:meta.approvedBy || null });
+}
+async function purgeCode(id){
+  const t = S.over.get(id); const now = Date.now();
+  await dset("codes/" + id, { codigo:t ? t.codigo : "", maestro:(t && t.maestro) || "alopsa", deleted:true, purged:true, deletedAt:(t && t.deletedAt) || now, updatedAt:now });
+  try { await ddel("photos/" + id); } catch {}
+}
+function trashItems(){
+  return [...S.over.keys()].map(id => [id, trashData(id)]).filter(([, d]) => d).sort((a,b) => (b[1].deletedAt || 0) - (a[1].deletedAt || 0));
+}
+const typeLabel = t => ({ add:"Alta de código", edit:"Edición de código", delete:"Eliminación de código", restore:"Recuperación de código", import:"Carga de Excel" }[t] || t);
+async function submitRequest(type, payload){
+  const unauthorized = !authorized();
+  const body = { ts:Date.now(), type, by:S.uid, status:"pending", payload, unauthorized };
+  if (bytes(JSON.stringify(body)) > 950000) throw { message:"La solicitud es demasiado grande. Divide el Excel en partes más pequeñas o pide al dueño que lo suba." };
+  await dadd("requests", body);
+  const ref = payload.codigo || payload.insumo || payload.fileName || "";
+  if (unauthorized) await addLog("alerta", ref, "Intento sin autorización: " + typeLabel(type).toLowerCase());
+  else await addLog("solicitud", ref, typeLabel(type));
+}
+
+/* ================= header & banner ================= */
+function renderWho(){
+  const roleEl = S.owner ? h("span", { class:"role owner", text:"Dueño" })
+    : S.role === "autorizado" ? h("span", { class:"role auth", text:"Autorizado" })
+    : S.role === "colaborador" ? h("span", { class:"role none", text:"Colaborador" })
+    : h("span", { class:"role none", text:"Solo lectura" });
+  const out = h("button", { class:"btn signout", onclick:() => signOut(S.auth) }, "Salir");
+  $("#who").replaceChildren(h("span", { text:(S.me && (S.me.displayName || S.me.email)) || "" }), roleEl, $("#live"), out);
+  $("#btnAdd").disabled = !canRequest();
+  $("#btnImport").disabled = !canRequest();
+  $("#btnAdd").textContent = authorized() ? "Agregar" : "Solicitar código";
+  $("#btnAdd").hidden = !canRequest(); $("#btnImport").hidden = !canRequest();
+  $("#btnSettings").hidden = !S.owner;
+  document.querySelector('[data-tab="usuarios"]').hidden = !S.owner;
+  document.querySelector('[data-tab="solicitudes"]').hidden = !canRequest();
+}
+function setMaestro(m){
+  S.m = m; S.serie = ""; S.limit = 200;
+  try { localStorage.setItem("maestro", m); } catch {}
+  renderSwitch(); renderView();
+}
+function renderSwitch(){
+  const cnt = m => [...S.codes.values()].filter(c => c.maestro === m).length;
+  const b = (m, label, sub) => h("button", { class:"seg", "aria-pressed":String(S.m === m), onclick:() => setMaestro(m) },
+    h("b", { text:label }), h("span", { text: S.loaded ? (m ? `${sub} · ${num(cnt(m))}` : `${num(S.codes.size)} códigos`) : sub }));
+  $("#maestroSwitch").replaceChildren(
+    b("", "Todos", "Ambos maestros"),
+    b("gruas", "Grúas", "Caribe Gru y Manabique"),
+    b("alopsa", "ALOPSA", "Asistencia y Logística Portuaria"));
+  $("#company").textContent = S.m ? MAESTROS[S.m].full : "Caribe Gru · Manabique Logistics · ALOPSA";
+}
+function setLive(on, text){ $("#live").classList.toggle("on", on); $("#live").querySelector("span").textContent = text; }
+function renderBanner(){
+  const b = $("#banner"); b.replaceChildren();
+  const pend = S.requests.filter(r => r.status === "pending");
+  if (S.owner){
+    const alerts = pend.filter(r => r.unauthorized).length;
+    const waitUsers = [...S.users.values()].filter(u => u.role === "pendiente").length;
+    if (pend.length){
+      const text = alerts
+        ? `${alerts === 1 ? "Una persona sin autorización quiere" : alerts + " solicitudes de personas sin autorización quieren"} crear o cambiar códigos. Tienes ${pend.length} ${pend.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"}.`
+        : `Tienes ${pend.length} ${pend.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"} de autorizar.`;
+      b.append(h("div", { class:"banner" + (alerts ? " danger" : ""), role:"alert" }, h("span", null, alerts ? h("strong", { text:"Alerta. " }) : null, text), h("button", { class:"btn small", onclick:() => setTab("solicitudes") }, "Revisar")));
+    }
+    if (waitUsers) b.append(h("div", { class:"banner" }, h("span", { text:`${waitUsers === 1 ? "Una persona espera" : waitUsers + " personas esperan"} que le des acceso.` }), h("button", { class:"btn small", onclick:() => setTab("usuarios") }, "Ver usuarios")));
+  } else if (S.uid){
+    const mine = pend.filter(r => r.by === S.uid).length;
+    if (mine) b.append(h("div", { class:"banner" }, h("span", { text:`Tienes ${mine} ${mine === 1 ? "solicitud esperando" : "solicitudes esperando"} la autorización del dueño.` }), h("button", { class:"btn small", onclick:() => setTab("solicitudes") }, "Ver")));
+  }
+  const n = S.owner ? pend.length : pend.filter(r => r.by === S.uid).length;
+  $("#reqN").hidden = !n; $("#reqN").textContent = n;
+  const wu = S.owner ? [...S.users.values()].filter(u => u.role === "pendiente").length : 0;
+  $("#usrN").hidden = !wu; $("#usrN").textContent = wu;
+}
+function setTab(t){
+  S.tab = t;
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  renderView();
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+function renderView(){ ({ codigos:renderCodes, solicitudes:renderRequests, usuarios:renderUsers, papelera:renderTrash, movimientos:renderLog })[S.tab](); }
+
+/* ================= codes view ================= */
+function codeTag(c){
+  if (Date.now() - (c.updatedAt || 0) >= RECENT_MS) return null;
+  if (c.source !== "excel" && (c.updatedAt - c.createdAt) < 2000) return h("span", { class:"tag new", text:"Nuevo" });
+  if (c.updatedAt - c.createdAt > 2000) return h("span", { class:"tag upd", text:"Actualizado" });
+  return null;
+}
+function filtered(){
+  const q = normText(S.q).split(" ").filter(Boolean);
+  const out = [];
+  for (const [id, c] of S.codes){
+    if (S.m && c.maestro !== S.m) continue;
+    if (S.serie && seriesOf(c.codigo) !== S.serie) continue;
+    if (S.familia && (c.familia || "_") !== S.familia) continue;
+    if (S.subfamilia && (c.subfamilia || "_") !== S.subfamilia) continue;
+    if (S.filter === "recientes" && Date.now() - (c.updatedAt || 0) >= RECENT_MS) continue;
+    if (S.filter === "repetidas" && dupsOf(id).length === 0) continue;
+    if (S.filter === "sinclasificar" && c.subfamilia && c.familia) continue;
+    if (S.filter === "foto" && !c.foto) continue;
+    if (q.length){ const hay = S.hay.get(id) || ""; if (!q.every(w => hay.includes(w))) continue; }
+    out.push([id, c]);
+  }
+  const cmp = {
+    codigo:(a,b) => a[1].codigo.localeCompare(b[1].codigo, "es", { numeric:true }),
+    uso:(a,b) => (b[1].veces||0) - (a[1].veces||0) || cmp.codigo(a,b),
+    recientes:(a,b) => (b[1].updatedAt||0) - (a[1].updatedAt||0),
+    descripcion:(a,b) => normText(a[1].insumo).localeCompare(normText(b[1].insumo), "es") || cmp.codigo(a,b)
+  };
+  out.sort(S.filter === "repetidas" && S.sort === "codigo" ? cmp.descripcion : cmp[S.sort]);
+  return out;
+}
+function select(label, id, value, options, onchange){
+  const s = h("select", { id }, options.map(([v, t]) => h("option", { value:v, text:t, selected:v === value })));
+  s.addEventListener("change", () => onchange(s.value));
+  return h("label", { class:"sel", for:id }, label, s);
+}
+function countBy(fn){ const o = {}; for (const c of viewCodes()){ const k = fn(c); o[k] = (o[k] || 0) + 1; } return o; }
+function renderCodes(){
+  const view = $("#view");
+  if (!S.loaded){ view.replaceChildren(h("div", { class:"empty" }, "Cargando el maestro…")); return; }
+  const total = viewCodes().length;
+  if (total === 0){
+    $("#count").textContent = "";
+    const nm = S.m ? `de ${MAESTROS[S.m].name} ` : "";
+    view.replaceChildren(h("div", { class:"list", style:"margin-top:16px" }, h("div", { class:"empty" }, h("strong", { text:`El maestro ${nm}está vacío` }),
+      S.owner ? `Toca Subir Excel y elige el archivo ${S.m === "gruas" ? "“Maestro de codigos Gruas.xlsx” de tu carpeta de OneDrive" : "del maestro"}.` : "El dueño todavía no ha cargado este maestro.")));
+    return;
+  }
+  const arr = filtered();
+  $("#count").textContent = `${num(arr.length)} de ${num(total)}`;
+  const series = countBy(c => seriesOf(c.codigo));
+  const fams = countBy(c => c.familia || "_"), subs = countBy(c => c.subfamilia || "_");
+  const ds = dupStats(), sinClas = viewCodes().filter(c => !c.subfamilia || !c.familia).length;
+  const go = f => () => { S.filter = f; S.limit = 200; renderCodes(); };
+  const overview = h("p", { class:"overview" },
+    h("b", { text:num(total) }), S.m ? ` códigos en el maestro ${MAESTROS[S.m].name}.` : [" códigos: ", h("b", { text:num(viewCodes().filter(c => c.maestro === "gruas").length) }), " de Grúas y ", h("b", { text:num(viewCodes().filter(c => c.maestro === "alopsa").length) }), " de ALOPSA."],
+    sinClas ? [" ", h("b", { text:num(sinClas) }), " sin familia o subfamilia ", h("button", { class:"btn link", onclick:go("sinclasificar") }, "(clasificar)"), "."] : null,
+    ds.groups ? [" ", h("b", { text:num(ds.groups) }), ` descripciones repetidas en ${num(ds.codes)} códigos `, h("button", { class:"btn link", onclick:go("repetidas") }, "(revisar)"), "."] : null);
+  const opt = (o, labelFn) => Object.entries(o).sort((a,b) => a[0].localeCompare(b[0])).map(([k, n]) => [k, `${k === "_" ? "Sin asignar" : labelFn(k)} (${num(n)})`]);
+  const toolbar = h("div", { class:"toolbar" },
+    select("Familia", "fFam", S.familia, [["", "Todas"], ...opt(fams, k => k)], v => { S.familia = v; S.limit = 200; renderCodes(); }),
+    select("Subfamilia", "fSub", S.subfamilia, [["", "Todas"], ...opt(subs, k => k)], v => { S.subfamilia = v; S.limit = 200; renderCodes(); }),
+    select("Serie", "fSer", S.serie, [["", "Todas las series"], ...Object.entries(series).filter(([s, n]) => n >= 3 || s === S.serie).sort((a,b) => b[1]-a[1]).map(([s, n]) => [s, `${s} (${num(n)})`])], v => { S.serie = v; S.limit = 200; renderCodes(); }),
+    select("Ordenar por", "fSort", S.sort, [["codigo","Código"],["descripcion","Descripción"],["uso","Más usados"],["recientes","Más recientes"]], v => { S.sort = v; renderCodes(); }));
+  const chip = (k, t) => h("button", { class:"chip", "aria-pressed":String(S.filter === k), onclick:go(k) }, t);
+  const chips = h("div", { class:"filters" }, chip("todos", "Todos"), chip("recientes", "Nuevos y actualizados esta semana"), chip("sinclasificar", "Sin clasificar"), chip("repetidas", "Descripción repetida"), chip("foto", "Con foto"));
+  const list = h("div", { class:"list" },
+    h("div", { class:"row head" }, h("span", { text:"Código" }), h("span", { text:"Descripción" }), h("span", { class:"c-fam", text:"Empresa y clasificación" }), h("span", { class:"c-upd", text:"Actualizado" }), h("span")));
+  if (!arr.length) list.append(h("div", { class:"empty" }, h("strong", { text:"Sin coincidencias" }), S.q ? `Nada coincide con “${S.q}”. Si es un insumo nuevo, agrégalo.` : "No hay códigos con estos filtros."));
+  for (const [id, c] of arr.slice(0, S.limit)){
+    list.append(h("div", { class:"row" + (S.flashIds.has(id) ? " flash" : "") },
+      h("span", { class:"c-code" }, h("button", { class:"codebtn", title:"Ver detalle", onclick:() => openDetail(id) }, h("span", { class:"code", text:c.codigo }))),
+      h("span", { class:"ins" }, c.insumo || h("em", { class:"meta", text:"Sin descripción" }), c.foto ? h("span", { class:"cam", title:"Tiene foto", text:"📷" }) : null, dupsOf(id).length ? h("span", { class:"dup", text:"Repetida" }) : null, codeTag(c)),
+      h("span", { class:"c-fam" }, h("span", { class:"fam emp emp-" + c.maestro, text:empresaShort(empresaOf(c)) }), c.familia ? h("span", { class:"fam", text:c.familia }) : null, c.subfamilia ? h("span", { class:"fam sub", text:c.subfamilia }) : null, !c.familia && !c.subfamilia ? h("span", { class:"fam", text:"Sin clasificar" }) : null),
+      h("span", { class:"meta c-upd", text:ago(c.updatedAt) }),
+      h("span", { class:"m-mobile", text:[empresaShort(empresaOf(c)), c.subfamilia, c.familia].filter(Boolean).join(", ") }),
+      h("span", { class:"acts" },
+        canRequest() ? h("button", { class:"btn small", onclick:() => openCodeForm(id) }, "Editar") : null,
+        canRequest() ? h("button", { class:"btn small danger", onclick:() => openDelete(id) }, "Eliminar") : null)));
+  }
+  S.flashIds.clear();
+  const more = arr.length > S.limit ? h("button", { class:"btn more", onclick:() => { S.limit += 300; renderCodes(); } }, `Mostrar ${num(Math.min(300, arr.length - S.limit))} más`) : null;
+  const active = document.activeElement && document.activeElement.id;
+  view.replaceChildren(overview, toolbar, chips, list, more);
+  if (active && /^f(Fam|Sub|Ser|Sort)$/.test(active)) document.getElementById(active)?.focus();
+}
+
+/* ================= detail ================= */
+function openDetail(id){
+  const c = S.codes.get(id); if (!c) return;
+  const reps = dupsOf(id);
+  const photoBox = h("div", null, c.foto ? h("div", { class:"photo-ph", text:"Cargando foto…" }) : h("div", { class:"photo-ph", text:"Sin fotografía" }));
+  if (c.foto) loadPhoto(id).then(d => photoBox.replaceChildren(d ? h("img", { class:"photo", src:d, alt:`Fotografía de ${c.insumo}` }) : h("div", { class:"photo-ph", text:"No se encontró la foto." })));
+  const kv = h("dl", { class:"kv" },
+    h("dt", { text:"Empresa" }), h("dd", { text:empresaOf(c) }),
+    h("dt", { text:"Maestro" }), h("dd", { text:`${MAESTROS[c.maestro].name} (${MAESTROS[c.maestro].full})` }),
+    h("dt", { text:"Descripción" }), h("dd", { text:c.insumo || "Sin descripción" }),
+    h("dt", { text:"Familia" }), h("dd", { text:c.familia || "Sin asignar" }),
+    h("dt", { text:"Subfamilia" }), h("dd", { text:c.subfamilia || "Sin asignar" }),
+    h("dt", { text:"Serie" }), h("dd", { text:seriesOf(c.codigo) }),
+    c.veces ? [h("dt", { text:"Veces en kardex" }), h("dd", { text:num(c.veces) })] : null,
+    c.fecha ? [h("dt", { text:"Fecha en kardex" }), h("dd", { text:c.fecha })] : null,
+    c.documento ? [h("dt", { text:"Documento" }), h("dd", { class:"mono", text:c.documento })] : null,
+    c.proveedor ? [h("dt", { text:"Cliente o proveedor" }), h("dd", { text:c.proveedor })] : null,
+    h("dt", { text:"Origen" }), h("dd", { text:c.source === "excel" ? "Maestro original" : `Creado por ${nameOf(c.createdBy)}, ${fmtDate(c.createdAt)}` }),
+    (c.updatedAt - c.createdAt > 2000) ? [h("dt", { text:"Última edición" }), h("dd", { text:`${fmtDate(c.updatedAt)}${c.updatedBy ? ", " + nameOf(c.updatedBy) : ""}` })] : null);
+  const body = [photoBox, kv];
+  if (reps.length) body.push(h("div", { class:"note" }, h("p", { style:"margin:0 0 6px", text:`Esta descripción también la tiene${reps.length > 1 ? "n" : ""}:` }),
+    reps.map(r => h("button", { class:"codebtn", style:"margin:0 8px 4px 0", onclick:() => openDetail(r) }, h("span", { class:"code", text:S.codes.get(r).codigo })))));
+  openModal({ title:c.codigo, body,
+    foot:[canRequest() ? h("button", { class:"btn danger", onclick:() => openDelete(id) }, "Eliminar") : null,
+          canRequest() ? h("button", { class:"btn", onclick:() => openCodeForm(id) }, "Editar") : null,
+          h("button", { class:"btn primary", onclick:closeModal }, "Cerrar")] });
+}
+
+/* ================= code form (add, edit, review) ================= */
+function letterSeries(){
+  const counts = {};
+  for (const c of S.codes.values()){ if (!inM(c)) continue; const m = c.codigo.match(/^([A-Z]+-)/); if (m) counts[m[1]] = (counts[m[1]] || 0) + 1; }
+  return counts;
+}
+function serieOptions(){
+  const counts = letterSeries();
+  return [["", "Elige una serie"], ...Object.entries(counts).filter(([, n]) => n >= 3).sort((a,b) => b[1]-a[1]).map(([p, n]) => [p, `${p} (${num(n)} códigos)`]),
+    ["__num__", "Solo números (sin letras)"], ["__new__", "Crear una serie nueva…"], ["__manual__", "Escribir el código a mano"]];
+}
+function numericWidths(){
+  const w = {}; for (const c of S.codes.values()) if (inM(c) && /^\d+$/.test(c.codigo)) w[c.codigo.length] = (w[c.codigo.length] || 0) + 1;
+  return w;
+}
+function nextNumeric(width){
+  let max = 0; const used = new Set();
+  for (const c of S.codes.values()) if (inM(c) && /^\d+$/.test(c.codigo) && c.codigo.length === width){ const n = parseInt(c.codigo, 10); used.add(n); if (n > max) max = n; }
+  const lo = width > 1 ? 10 ** (width - 1) : 1, hi = 10 ** width - 1;
+  let n = Math.max(max + 1, lo);
+  const free = k => !used.has(k) && !S.codes.has(codeId(String(k)));
+  if (n > hi){ n = lo; while (n <= hi && !free(n)) n++; if (n > hi) return null; }
+  while (!free(n)) n++;
+  return String(n);
+}
+function buildForm({ init = {}, editId = null, codeOptional = false, lockCode = false, requestId = null, photoInit = null, onChange }){
+  const mk = (id, opts, val) => h("select", { id }, opts.map(([v, t]) => h("option", { value:v, text:t, selected:v === (val || "") })));
+  const initE = normEmpresa(init.empresa) || (init.maestro ? empresaOf(init) : "");
+  if (empresaToMaestro(initE)) FM = empresaToMaestro(initE);
+  const lockM = lockCode ? (init.maestro || empresaToMaestro(initE) || "alopsa") : "";
+  const empOpts = (lockM ? MAESTROS[lockM].empresas : EMPRESAS).map(e => [e, e === "ALOPSA" ? "ALOPSA (Asistencia y Logística Portuaria)" : e + " (maestro Grúas)"]);
+  const f = {
+    empresa: mk("fEmpresa", [["", "Elige la empresa"], ...empOpts], initE),
+    serie: mk("fSerie", empresaToMaestro(initE) ? serieOptions() : [["", "Primero elige la empresa"]], init.serie),
+    codigo: h("input", { id:"fCod", class:"mono", value:init.codigo || "", readonly:lockCode, autocomplete:"off", placeholder: codeOptional ? "Opcional: lo asigna el dueño" : "Ej. T-" }),
+    insumo: h("input", { id:"fIns", value:init.insumo || "", autocomplete:"off" }),
+    familia: mk("fFamilia", [["", "Elige"], ...FAMILIAS.map(x => [x, x])], init.familia),
+    subfamilia: mk("fSubfam", [["", "Elige"], ...SUBFAMILIAS.map(x => [x, x])], init.subfamilia)
+  };
+  const photo = { data:photoInit, changed:false };
+  const mEmp = h("div", { class:"msg err" }), mCod = h("div", { class:"msg" }), mIns = h("div", { class:"msg" }), mWarn = h("div", { class:"msg warn" }), seriesBox = h("div", { class:"series" }), subHint = h("span");
+  const nw = numericWidths();
+  const commonW = Number((Object.entries(nw).sort((a,b) => b[1]-a[1])[0] || ["5"])[0]);
+  const digitsSel = h("select", { id:"fDig" }, [3,4,5,6,7,8,9,10].map(n => h("option", { value:n, text:`${n} dígitos` })));
+  const newPre = h("input", { id:"fNewSer", class:"mono", placeholder:"Ej. LUB", maxlength:"6", autocomplete:"off" });
+  const serMsg = h("div", { class:"msg" }), serExtra = h("div", { class:"grid2" });
+  const fld = (id, label, el) => h("div", { class:"field" }, h("label", { for:id, text:label }), el);
+  function renderSerExtra(){
+    serExtra.replaceChildren(); serMsg.textContent = ""; serMsg.className = "msg";
+    const v = f.serie.value;
+    if (v === "__num__"){ digitsSel.value = String(commonW); serExtra.append(fld("fDig", "Cantidad de dígitos", digitsSel)); serMsg.textContent = "El código llevará solo números."; }
+    else if (v === "__new__"){ digitsSel.value = "3"; newPre.value = ""; serExtra.append(fld("fNewSer", "Letras de la nueva serie", newPre), fld("fDig", "Cantidad de dígitos", digitsSel)); serMsg.textContent = "Escribe de 1 a 6 letras. Se agregará un guion, por ejemplo LUB-001."; }
+    else if (v === "__manual__"){ serMsg.textContent = "Escribe el código completo como quieras: con letras, números o ambos."; }
+  }
+  function propose(){
+    const v = f.serie.value;
+    if (v === "__num__"){ const c = nextNumeric(Number(digitsSel.value)); if (!c){ serMsg.className = "msg warn"; serMsg.textContent = "Ya no hay números libres de ese largo. Elige más dígitos."; } return c; }
+    if (v === "__new__"){
+      const p = newPre.value.toUpperCase().replace(/[^A-Z]/g, "");
+      if (newPre.value !== p) newPre.value = p;
+      if (!p){ serMsg.className = "msg"; serMsg.textContent = "Escribe de 1 a 6 letras. Se agregará un guion, por ejemplo LUB-001."; return null; }
+      const pre = p + "-";
+      if (letterSeries()[pre]){ serMsg.className = "msg warn"; serMsg.textContent = `La serie ${pre} ya existe. Te propongo su siguiente número.`; const s2 = suggestCode("", pre); return s2 && s2.code; }
+      serMsg.className = "msg ok"; serMsg.textContent = `Serie nueva ${pre}. Será la primera de esta serie.`;
+      return pre + "1".padStart(Number(digitsSel.value), "0");
+    }
+    if (v && v !== "__manual__"){ const s2 = suggestCode("", v); return s2 && s2.code; }
+    return null;
+  }
+  const sugBtn = lockCode ? null : h("button", { class:"btn small", type:"button" }, "Sugerir siguiente");
+  if (sugBtn) sugBtn.addEventListener("click", () => {
+    const t = normCode(f.codigo.value);
+    let code = null;
+    if (f.serie.value && f.serie.value !== "__manual__") code = propose();
+    else if (/^\d+$/.test(t)) code = nextNumeric(t.length);
+    else { const s2 = suggestCode(t, ""); code = s2 && s2.code; }
+    if (!code){ mCod.className = "msg warn"; mCod.textContent = "Elige una serie, Solo números o Crear una serie nueva, o escribe el inicio del código (por ejemplo T-)."; return; }
+    f.codigo.value = code; check();
+  });
+  const fCod = h("div", { class:"field" }, h("label", { for:"fCod", text:"Código" }), h("div", { class:"inline" }, f.codigo, sugBtn), mCod, seriesBox);
+  const fIns = h("div", { class:"field" }, h("label", { for:"fIns", text:"Descripción del insumo" }), f.insumo, mIns);
+  const photoView = h("div");
+  const fileIn = h("input", { type:"file", accept:"image/*", hidden:true });
+  function drawPhoto(){
+    photoView.replaceChildren(photo.data ? h("img", { class:"photo", src:photo.data, alt:"Fotografía del insumo" }) : h("div", { class:"photo-ph", text:"Sin fotografía. Puedes tomar una con el celular o subir una imagen." }),
+      h("div", { class:"photo-row" }, h("button", { class:"btn small", type:"button", onclick:() => fileIn.click() }, photo.data ? "Cambiar foto" : "Agregar foto"),
+        photo.data ? h("button", { class:"btn small danger", type:"button", onclick:() => { photo.data = null; photo.changed = true; drawPhoto(); check(); } }, "Quitar foto") : null));
+  }
+  fileIn.addEventListener("change", async () => {
+    const file = fileIn.files[0]; if (!file) return;
+    photoView.replaceChildren(h("div", { class:"photo-ph", text:"Preparando la foto…" }));
+    try { photo.data = await compressImage(file); photo.changed = true; } catch { toast("No se pudo leer esa imagen.", { danger:true }); }
+    fileIn.value = ""; drawPhoto(); check();
+  });
+  if (editId && init.foto && !photoInit){ photoView.replaceChildren(h("div", { class:"photo-ph", text:"Cargando foto…" })); loadPhoto(editId).then(d => { if (!photo.changed) photo.data = d; drawPhoto(); }); }
+  else drawPhoto();
+  const data = () => ({ empresa:f.empresa.value, codigo:f.codigo.value, insumo:f.insumo.value, familia:f.familia.value, subfamilia:f.subfamilia.value });
+  function showSeries(){
+    seriesBox.replaceChildren();
+    if (lockCode) return;
+    const t = normCode(f.codigo.value); const m = t.match(/^(.*?)(\d*)$/);
+    if ((t && /^\d+$/.test(t)) || (!t && f.serie.value === "__num__")){
+      const w = t ? t.length : Number(digitsSel.value);
+      const list = [...S.codes.values()].filter(c => /^\d+$/.test(c.codigo) && c.codigo.length === w).sort((a,b) => b.createdAt - a.createdAt || b.codigo.localeCompare(a.codigo)).slice(0, 6);
+      if (list.length) seriesBox.append(`Códigos de solo números con ${w} dígitos: ${num(nw[w] || 0)}. Algunos: `, ...list.map(c => h("span", { class:"code", text:c.codigo, title:c.insumo })));
+      return;
+    }
+    const prefix = (m && m[1]) || (/-$/.test(f.serie.value) ? f.serie.value : null);
+    if (!prefix) return;
+    const all = seriesCodes(prefix); if (!all.length) return;
+    const list = all.sort((a,b) => b.c.createdAt - a.c.createdAt || b.n - a.n).slice(0, 6);
+    seriesBox.append(`Serie ${prefix}, ${num(all.length)} códigos. Algunos: `, ...list.map(x => h("span", { class:"code", text:x.c.codigo, title:x.c.insumo })));
+  }
+  function showSubHint(){
+    subHint.replaceChildren();
+    const s = suggestSub(f.insumo.value);
+    if (s && s !== f.subfamilia.value) subHint.append(h("button", { class:"sugg", type:"button", onclick:() => { f.subfamilia.value = s; check(); } }, `¿${s}?`));
+  }
+  function check(){
+    const v = validate(data(), editId, { codeOptional, requestId });
+    const touched = el => el.value.trim() !== "";
+    mEmp.textContent = f.empresa.value ? "" : (v.errors.empresa && (f.codigo.value || f.insumo.value) ? v.errors.empresa : "");
+    mCod.className = "msg " + (v.errors.codigo ? "err" : "ok");
+    mCod.textContent = touched(f.codigo) ? (v.errors.codigo || (lockCode ? "" : "Código disponible.")) : (codeOptional ? "Si no sabes el código, déjalo vacío: el dueño lo asignará al autorizar." : "");
+    if (!touched(f.codigo) && codeOptional) mCod.className = "msg";
+    fCod.classList.toggle("bad", !!v.errors.codigo && touched(f.codigo));
+    mIns.className = "msg err"; mIns.textContent = touched(f.insumo) ? (v.errors.insumo || "") : "";
+    fIns.classList.toggle("bad", !!v.errors.insumo && touched(f.insumo));
+    mWarn.textContent = v.warnings.join(" ");
+    showSeries(); showSubHint();
+    if (onChange) onChange(v);
+    return v;
+  }
+  f.codigo.addEventListener("input", check); f.insumo.addEventListener("input", check);
+  const applyProposal = () => { const c = propose(); if (c) f.codigo.value = c; check(); };
+  f.serie.addEventListener("change", () => {
+    renderSerExtra();
+    if (f.serie.value === "__manual__"){ f.codigo.value = ""; check(); f.codigo.focus(); return; }
+    if (f.serie.value === "__new__"){ f.codigo.value = ""; check(); newPre.focus(); return; }
+    applyProposal();
+  });
+  f.empresa.addEventListener("change", () => {
+    const m = empresaToMaestro(f.empresa.value);
+    if (!m){ f.serie.replaceChildren(h("option", { value:"", text:"Primero elige la empresa" })); check(); return; }
+    const changed = m !== FM; FM = m;
+    if (!lockCode && (changed || f.serie.options.length < 2)){
+      f.serie.replaceChildren(...serieOptions().map(([v, t]) => h("option", { value:v, text:t })));
+      f.codigo.value = ""; renderSerExtra();
+    }
+    check();
+    if (!lockCode) f.serie.focus();
+  });
+  digitsSel.addEventListener("change", applyProposal);
+  newPre.addEventListener("input", applyProposal);
+  [f.familia, f.subfamilia].forEach(s => s.addEventListener("change", check));
+  const nodes = [
+    h("div", { class:"field" }, h("label", { for:"fEmpresa", text:"Empresa" }), f.empresa, mEmp, h("div", { class:"msg", text: lockCode ? "" : "Caribe Gru y Manabique usan el maestro de Grúas; ALOPSA tiene su propio maestro." })),
+    lockCode ? null : h("div", { class:"field" }, h("label", { for:"fSerie", text:"Serie del código" }), f.serie, serMsg), lockCode ? null : serExtra, fCod, fIns,
+    h("div", { class:"grid2" },
+      h("div", { class:"field" }, h("label", { for:"fFamilia", text:"Familia" }), f.familia),
+      h("div", { class:"field" }, h("label", { for:"fSubfam" }, "Subfamilia", subHint), f.subfamilia)),
+    h("div", { class:"field" }, h("label", { text:"Fotografía" }), photoView, fileIn), mWarn];
+  if (!lockCode && f.serie.value === "__num__") renderSerExtra();
+  return { nodes, data, check, photo, f };
+}
+function openCodeForm(editId){
+  if (!canRequest()) return;
+  const ex = editId ? S.codes.get(editId) : null;
+  const typedQ = !ex && S.q && /\s/.test(S.q) && !MKEYS.some(m => (S.insumoIdx.get(ik(m, normText(S.q))) || []).length) ? S.q : "";
+  const init = ex ? { ...ex, empresa:empresaOf(ex) } : { empresa: S.m === "alopsa" ? "ALOPSA" : "", insumo:typedQ, serie: S.serie && /-$/.test(S.serie) ? S.serie : (S.serie === "Numéricos" ? "__num__" : ""), familia: S.familia && S.familia !== "_" ? S.familia : "", subfamilia: S.subfamilia && S.subfamilia !== "_" ? S.subfamilia : "" };
+  const submitText = authorized() ? (ex ? "Guardar cambios" : "Agregar") : "Solicitar autorización";
+  const submit = h("button", { class:"btn primary", disabled:true }, submitText);
+  const form = buildForm({ init, editId, lockCode:!!ex, codeOptional:!ex && !authorized(), onChange: v => {
+    const d = form ? form.data() : null;
+    const unchanged = ex && d && normEmpresa(d.empresa) === empresaOf(ex) && normText(ex.insumo) === normText(d.insumo) && (ex.familia || "") === d.familia && (ex.subfamilia || "") === d.subfamilia && !(form && form.photo.changed);
+    submit.disabled = !v.ok || !!unchanged;
+  } });
+  submit.addEventListener("click", async () => {
+    const v = form.check(); if (!v.ok) return;
+    submit.disabled = true; submit.textContent = "Guardando…";
+    const d = form.data();
+    try {
+      if (authorized()){
+        if (ex){ await updateCode(editId, d, {}, form.photo); await addLog("edicion", ex.codigo, clean(d.insumo)); toast(`Código ${ex.codigo} actualizado.`, { action:{ label:"Descargar maestro", fn:() => downloadMaster() } }); }
+        else { await createCode(d, { source:"manual" }, form.photo); await addLog("alta", normCode(d.codigo), clean(d.insumo)); toast(`Código ${normCode(d.codigo)} agregado al maestro ${MAESTROS[empresaToMaestro(d.empresa)].name}.`, { action:{ label:"Descargar maestro", fn:() => downloadMaster() } }); }
+      } else {
+        const payload = { codigo:normCode(d.codigo), ...fields(d), id: ex ? editId : (d.codigo ? codeId(d.codigo, empresaToMaestro(d.empresa)) : "") };
+        if (form.photo.changed) payload.foto = form.photo.data || "__quitar__";
+        await submitRequest(ex ? "edit" : "add", payload);
+        toast("Solicitud enviada. El dueño debe autorizarla antes de que se publique.");
+      }
+      closeModal();
+    } catch (e){ toast(errText(e), { danger:true }); submit.disabled = false; submit.textContent = submitText; }
+  });
+  openModal({
+    title: ex ? `Editar ${ex.codigo}` : (authorized() ? "Agregar código" : "Solicitar un código nuevo"),
+    intro: authorized() ? (ex ? null : "Elige la empresa y la serie: el programa te propone el próximo número libre de ese maestro. También puedes escribir el código tú mismo.")
+      : "Tu solicitud llegará al dueño con el botón de autorización. No se publica hasta que él la apruebe.",
+    body:form.nodes, foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), submit] });
+  form.check();
+  (ex ? form.f.insumo : (form.f.empresa.value ? form.f.serie : form.f.empresa)).focus();
+}
+
+/* ================= delete ================= */
+function openDelete(id){
+  const c = S.codes.get(id); if (!c) return;
+  if (!S.owner){
+    const send = h("button", { class:"btn danger solid" }, "Solicitar autorización");
+    send.addEventListener("click", async () => {
+      send.disabled = true;
+      try { await submitRequest("delete", { id, codigo:c.codigo, insumo:c.insumo }); toast("Solicitud enviada. El código sigue activo hasta que el dueño la apruebe."); closeModal(); }
+      catch (e){ toast(errText(e), { danger:true }); send.disabled = false; }
+    });
+    openModal({ title:`Eliminar ${c.codigo}`, intro:"Solo el dueño puede autorizar eliminaciones. El código seguirá activo mientras tanto; si se aprueba, irá a la papelera y se podrá recuperar.",
+      body:h("p", null, h("span", { class:"code", text:c.codigo }), " ", c.insumo), foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), send] });
+    return;
+  }
+  const inp = h("input", { id:"fConf", class:"mono", autocomplete:"off" });
+  const ok = h("button", { class:"btn danger solid", disabled:true }, "Autorizar y eliminar");
+  inp.addEventListener("input", () => ok.disabled = normCode(inp.value) !== c.codigo);
+  ok.addEventListener("click", async () => {
+    ok.disabled = true;
+    try { await deleteCode(id); await addLog("baja", c.codigo, c.insumo); toast(`Código ${c.codigo} enviado a la papelera.`, { action:{ label:"Deshacer", fn: async () => { try { await restoreCode(id); await addLog("recuperacion", c.codigo, c.insumo); toast(`Código ${c.codigo} recuperado.`); } catch (e){ toast(errText(e), { danger:true }); } } } }); closeModal(); }
+    catch (e){ toast(errText(e), { danger:true }); ok.disabled = false; }
+  });
+  openModal({ title:`Autorizar eliminación de ${c.codigo}`, intro:"El código irá a la papelera y podrás recuperarlo cuando quieras. Para autorizarlo, escribe el código exactamente.",
+    body:[h("p", null, h("span", { class:"code", text:c.codigo }), " ", c.insumo), h("div", { class:"field" }, h("label", { for:"fConf", text:"Escribe el código para confirmar" }), inp)],
+    foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), ok] });
+  inp.focus();
+}
+
+/* ================= Excel import ================= */
+const GUESS = {
+  codigo:/^c[oó]digo$/i, insumo:/descrip|insumo|nombre|art[ií]culo|producto/i, bodega:/^bodega$/i,
+  empresa:/^empresa$/i, familia:/^familia$/i, subfamilia:/^sub\s*familia$/i,
+  veces:/veces/i, fecha:/^fecha/i, proveedor:/proveedor|cliente/i, documento:/^documento$/i
+};
+$("#btnImport").addEventListener("click", () => { $("#file").value = ""; $("#file").click(); });
+$("#file").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (typeof XLSX === "undefined"){ toast("No se pudo cargar el lector de Excel. Recarga la página.", { danger:true }); return; }
+  openModal({ title:"Leyendo el archivo…", intro:file.name, body:h("p", { class:"msg", text:"Esto puede tardar unos segundos si el archivo es grande." }), foot:[] });
+  try {
+    const buf = await file.arrayBuffer(); await sleep(30);
+    const names = XLSX.read(buf, { type:"array", bookSheets:true }).SheetNames;
+    openMapping(file.name, buf, names, names.find(n => /maestro/i.test(n)) || names[0]);
+  } catch { closeModal(); toast("No se pudo leer el archivo. Verifica que sea un Excel válido.", { danger:true }); }
+});
+function readSheet(buf, name){
+  const wb = XLSX.read(buf, { type:"array", sheets:[name], cellDates:true, dense:true });
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, raw:false, defval:"", dateNF:"yyyy-mm-dd", blankrows:false });
+  let hr = aoa.slice(0, 30).findIndex(r => r.some(v => GUESS.codigo.test(clean(v)))); if (hr < 0) hr = 0;
+  const seen = {};
+  const headers = (aoa[hr] || []).map((v, i) => { let n = clean(v) || `Columna ${i+1}`; if (seen[n]){ seen[n]++; n = `${n} (${seen[n]})`; } else seen[n] = 1; return n; });
+  return { headers, data:aoa.slice(hr + 1) };
+}
+function classify(rows, replace, m){
+  if (m) FM = m;
+  const codesMap = replace ? new Map() : S.codes, insIdx = replace ? new Map() : S.insumoIdx;
+  const out = { nuevos:[], actualizados:[], sinCambio:[], conflictos:[], repetidas:0 };
+  const seenCode = new Set(), seenIns = new Map();
+  for (const r of rows){
+    const c = normCode(r.codigo), n = normText(r.insumo);
+    if (!c && !n) continue;
+    if (!c){ out.conflictos.push({ r, motivo:"Falta el código" }); continue; }
+    const id = codeId(c);
+    if (seenCode.has(id)){ out.conflictos.push({ r, motivo:"Código repetido en el archivo" }); continue; }
+    if (r.empresa && empresaToMaestro(r.empresa) !== FM){ out.conflictos.push({ r, motivo:`La empresa ${r.empresa} no pertenece al maestro ${MAESTROS[FM].name}` }); continue; }
+    if (!n && !replace){ out.conflictos.push({ r, motivo:"Falta la descripción" }); continue; }
+    seenCode.add(id);
+    if (replace){ if (n && seenIns.has(n)) out.repetidas++; if (n) seenIns.set(n, c); out.nuevos.push({ r, id }); continue; }
+    const ex = codesMap.get(id), others = (insIdx.get(ik(FM, n)) || []).filter(x => x !== id), inFile = seenIns.get(n);
+    if (ex){
+      const changedDesc = normText(ex.insumo) !== n;
+      if (changedDesc && others.length){ out.conflictos.push({ r, motivo:`La descripción ya existe con el código ${codesMap.get(others[0]).codigo}` }); continue; }
+      if (changedDesc && inFile){ out.conflictos.push({ r, motivo:`Descripción repetida en el archivo (código ${inFile})` }); continue; }
+      seenIns.set(n, c);
+      const same = !changedDesc && (!r.empresa || empresaOf(ex) === r.empresa) && (!r.familia || ex.familia === r.familia) && (!r.subfamilia || ex.subfamilia === r.subfamilia);
+      (same ? out.sinCambio : out.actualizados).push({ r, id });
+    } else {
+      if (others.length){ out.conflictos.push({ r, motivo:`La descripción ya existe con el código ${codesMap.get(others[0]).codigo}` }); continue; }
+      if (inFile){ out.conflictos.push({ r, motivo:`Descripción repetida en el archivo (código ${inFile})` }); continue; }
+      seenIns.set(n, c); out.nuevos.push({ r, id });
+    }
+  }
+  return out;
+}
+function statsBox(cl){
+  return h("div", { class:"stats" }, [["Nuevos", cl.nuevos.length], ["Actualizados", cl.actualizados.length], ["Sin cambios", cl.sinCambio.length], ["Con conflicto", cl.conflictos.length]]
+    .map(([l, n]) => h("div", { class:"stat" }, h("b", { text:num(n) }), h("span", { text:l }))));
+}
+function openMapping(fileName, buf, sheetNames, sheetName){
+  let parsed;
+  try { parsed = readSheet(buf, sheetName); } catch { closeModal(); toast("No se pudo leer esa hoja.", { danger:true }); return; }
+  const { headers, data } = parsed;
+  const map = {};
+  for (const k of Object.keys(GUESS)) map[k] = headers.find(hd => GUESS[k].test(hd) && !Object.values(map).includes(hd)) || "";
+  const sel = (k, label, required) => {
+    const s = h("select", { id:"map_" + k }, h("option", { value:"", text:required ? "Elige una columna" : "No usar" }), headers.map(hd => h("option", { value:hd, text:hd, selected:map[k] === hd })));
+    s.addEventListener("change", () => { map[k] = s.value; update(); });
+    return h("div", { class:"field" }, h("label", { for:"map_" + k, text:label }), s);
+  };
+  const sheetSel = sheetNames.length > 1 ? (() => {
+    const s = h("select", { id:"mapSheet" }, sheetNames.map(n => h("option", { value:n, text:n, selected:n === sheetName })));
+    s.addEventListener("change", () => openMapping(fileName, buf, sheetNames, s.value));
+    return h("div", { class:"field" }, h("label", { for:"mapSheet", text:"Hoja" }), s);
+  })() : null;
+  const preview = h("div"), go = h("button", { class:"btn primary", disabled:true });
+  // ¿A qué maestro va este archivo? Por la columna Empresa, el nombre del archivo o la vista actual.
+  const eIx = map.empresa ? headers.indexOf(map.empresa) : -1;
+  const fileGuess = eIx >= 0 ? empresaToMaestro((data.find(r => clean(r[eIx])) || [])[eIx]) : "";
+  const nameGuess = /gru|caribe|manabique/i.test(fileName) ? "gruas" : /alopsa|asistencia/i.test(fileName) ? "alopsa" : "";
+  const mSel = h("select", { id:"mapMaestro" }, MKEYS.map(k => h("option", { value:k, text:`${MAESTROS[k].name} (${MAESTROS[k].full})`, selected:k === (fileGuess || nameGuess || S.m || "alopsa") })));
+  const defEmp = h("select", { id:"mapDefEmp" });
+  const defEmpField = h("div", { class:"field" }, h("label", { for:"mapDefEmp", text:"Empresa de las filas que no la indiquen" }), defEmp);
+  function fillDefEmp(){ defEmp.replaceChildren(...MAESTROS[mSel.value].empresas.map(e => h("option", { value:e, text:e }))); }
+  fillDefEmp();
+  mSel.addEventListener("change", () => { fillDefEmp(); update(); });
+  defEmp.addEventListener("change", () => update());
+  const sizeM = () => [...S.codes.values()].filter(c => c.maestro === mSel.value).length;
+  const replaceBox = h("input", { type:"checkbox", id:"mapReplace" });
+  const confirmInp = h("input", { id:"mapConfirm", class:"mono", autocomplete:"off", placeholder:"BORRAR" });
+  const replaceText = h("span");
+  const replaceField = h("div", { class:"note danger" },
+    h("label", { for:"mapReplace", style:"display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer" }, replaceBox, replaceText));
+  replaceBox.addEventListener("change", () => update());
+  confirmInp.addEventListener("input", () => setGo());
+  let current = null;
+  function setGo(){
+    if (!current) return;
+    const total = current.cl.nuevos.length + current.cl.actualizados.length;
+    const sz = sizeM(), nm = MAESTROS[current.m].name;
+    go.disabled = total === 0 || (current.replace && S.owner && sz > 0 && confirmInp.value.trim().toUpperCase() !== "BORRAR");
+    go.textContent = total === 0 ? "Nada que cargar" : S.owner ? (current.replace && sz ? `Borrar anterior y cargar ${num(total)} en ${nm}` : `Cargar ${num(total)} en ${nm}`) : "Solicitar autorización al dueño";
+  }
+  function mapped(){
+    const ix = {}; for (const k of Object.keys(GUESS)) ix[k] = map[k] ? headers.indexOf(map[k]) : -1;
+    const g = (r, k) => ix[k] >= 0 ? clean(r[ix[k]]) : "";
+    return data.map(r => {
+      const vn = parseInt(String(g(r, "veces")).replace(/[^\d]/g, ""), 10);
+      return { codigo:g(r, "codigo"), insumo:g(r, "insumo"), bodega:g(r, "bodega"), empresa:normEmpresa(g(r, "empresa")) || defEmp.value, familia:normFamilia(g(r, "familia")), subfamilia:normSub(g(r, "subfamilia")),
+        veces:isNaN(vn) ? 0 : vn, fecha:g(r, "fecha").slice(0, 10), proveedor:g(r, "proveedor").slice(0, 80), documento:g(r, "documento").slice(0, 40) };
+    });
+  }
+  function update(){
+    preview.replaceChildren(); current = null;
+    if (!map.codigo || !map.insumo){ go.disabled = true; go.textContent = "Elige las columnas"; preview.append(h("p", { class:"msg warn", text:"Indica qué columnas tienen el código y la descripción." })); return; }
+    const m = mSel.value, sz = sizeM();
+    replaceField.hidden = !sz;
+    replaceText.textContent = `Borrar el Excel anterior de ${MAESTROS[m].name}: eliminar sus ${num(sz)} códigos y dejar solo los de este archivo. El otro maestro no se toca.`;
+    defEmpField.hidden = m === "alopsa";
+    const rows = mapped(), replace = replaceBox.checked || sz === 0, cl = classify(rows, replace, m);
+    current = { rows, cl, replace, m };
+    preview.append(statsBox(cl));
+    if (cl.repetidas) preview.append(h("p", { class:"msg warn", text:`${num(cl.repetidas)} filas tienen una descripción que ya usa otro código del archivo. Se cargarán marcadas como Repetida para que las revises.` }));
+    if (cl.conflictos.length){
+      preview.append(h("p", { class:"msg err", text:"Las filas con conflicto no se cargarán:" }),
+        h("div", { class:"tbl" }, h("table", null, h("thead", null, h("tr", null, h("th", { text:"Código" }), h("th", { text:"Descripción" }), h("th", { text:"Motivo" }))),
+          h("tbody", null, cl.conflictos.slice(0, 50).map(x => h("tr", null, h("td", { class:"mono", text:x.r.codigo }), h("td", { text:x.r.insumo }), h("td", { text:x.motivo })))))));
+      if (cl.conflictos.length > 50) preview.append(h("p", { class:"msg", text:`Y ${num(cl.conflictos.length - 50)} más.` }));
+    }
+    if (replace && sz){
+      const keep = new Set(cl.nuevos.map(x => x.id));
+      preview.append(h("div", { class:"note danger" },
+        h("p", { style:"margin:0 0 8px", text:`Se borrarán ${num([...S.codes].filter(([id, c]) => c.maestro === m && !keep.has(id)).length)} códigos de ${MAESTROS[m].name} que no están en este archivo, y los que sí están se reemplazarán con los datos del Excel. Esto no se puede deshacer.` }),
+        S.owner ? h("div", { class:"field", style:"margin:0" }, h("label", { for:"mapConfirm", text:"Escribe BORRAR para autorizar" }), confirmInp) : h("p", { style:"margin:0", text:"El dueño decidirá si autoriza el borrado." })));
+    }
+    setGo();
+  }
+  go.addEventListener("click", async () => {
+    if (!current) return;
+    const { cl, replace, m } = current;
+    go.disabled = true;
+    if (S.owner){ await applyImport(fileName, cl, replace, null, m); return; }
+    go.textContent = "Enviando…";
+    try { await submitRequest("import", { fileName, rows:[...cl.nuevos, ...cl.actualizados].map(x => x.r), replace, maestro:m }); toast("Excel enviado. No se cargará nada hasta que el dueño lo autorice."); closeModal(); }
+    catch (e){ toast(errText(e), { danger:true }); update(); }
+  });
+  openModal({ title:"Subir Excel",
+    intro: S.owner ? `Revisa lo que trae ${fileName} antes de autorizar la carga.` : `${fileName} se enviará al dueño. Nada se carga hasta que él lo autorice.`,
+    body:[h("div", { class:"field" }, h("label", { for:"mapMaestro", text:"Maestro al que se carga" }), mSel), sheetSel,
+      h("div", { class:"grid2" }, sel("codigo", "Columna del código", true), sel("empresa", "Columna de la empresa", false), sel("insumo", "Columna de la descripción", true), sel("familia", "Columna de familia", false), sel("subfamilia", "Columna de subfamilia", false)), defEmpField,
+      h("p", { class:"msg", text:`${num(data.length)} filas encontradas.` }), replaceField, preview],
+    foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), go] });
+  update();
+}
+async function applyImport(fileName, cl, replace, req, m = "alopsa"){
+  FM = m;
+  const body = modal.querySelector(".m-body");
+  const bar = h("i"), status = h("p", { class:"msg", text:"Preparando…" });
+  body.append(h("div", { class:"bar" }, bar), status);
+  modal.querySelectorAll(".m-foot button").forEach(b => b.disabled = true);
+  const step = (p, t) => { bar.style.width = Math.round(p * 100) + "%"; status.textContent = t; };
+  const now = Date.now(), by = req ? req.by : S.uid;
+  const overSnap = [...S.over.entries()].filter(([, d]) => (d.maestro || "alopsa") === m).map(([id, d]) => [id, d.updatedAt || 0]);
+  try {
+    const base = replace ? new Map() : new Map([...S.codes].filter(([, c]) => c.maestro === m));
+    for (const { r, id } of cl.nuevos)
+      base.set(id, { codigo:normCode(r.codigo), insumo:clean(r.insumo), bodega:clean(r.bodega), empresa:r.empresa || "", familia:r.familia || "", subfamilia:r.subfamilia || "", veces:r.veces || 0,
+        fecha:r.fecha || "", proveedor:r.proveedor || "", documento:r.documento || "", createdAt:now, updatedAt:now, source:replace ? "excel" : "importado", createdBy:replace ? "" : by, foto:false });
+    for (const { r, id } of cl.actualizados){
+      const p = base.get(id) || {};
+      base.set(id, { ...p, insumo:clean(r.insumo), empresa:r.empresa || p.empresa || "", bodega:r.bodega || p.bodega || "", familia:r.familia || p.familia || "", subfamilia:r.subfamilia || p.subfamilia || "",
+        veces:r.veces || p.veces || 0, fecha:r.fecha || p.fecha || "", proveedor:r.proveedor || p.proveedor || "", documento:r.documento || p.documento || "", updatedAt:now });
+    }
+    const rows = [...base.values()].map(objToRow);
+    const chunks = []; let cur = [], size = 2;
+    for (const r of rows){ const l = bytes(JSON.stringify(r)) + 1; if (size + l > 700000 && cur.length){ chunks.push(cur); cur = []; size = 2; } cur.push(r); size += l; }
+    if (cur.length) chunks.push(cur);
+    const importId = (m === "gruas" ? "g" : "m") + now.toString(36), ids = chunks.map((_, i) => `${importId}_${i}`);
+    for (let i = 0; i < chunks.length; i++){
+      step((i + 1) / (chunks.length + 3), `Guardando el maestro ${MAESTROS[m].name}, parte ${i + 1} de ${chunks.length}…`);
+      await dset("base_chunks/" + ids[i], { importId, i, data:JSON.stringify(chunks[i]) });
+    }
+    const oldIds = (S.metas[m] && S.metas[m].chunks) || [];
+    await dset(MAESTROS[m].meta, { importId, chunks:ids, count:rows.length, fileName, ts:now, by, maestro:m });
+    step((chunks.length + 1) / (chunks.length + 3), "Limpiando la versión anterior…");
+    for (const id of oldIds) if (!ids.includes(id)) { try { await ddel("base_chunks/" + id); } catch {} }
+    step((chunks.length + 2) / (chunks.length + 3), "Ordenando los cambios hechos en el programa…");
+    const newIds = new Set(base.keys());
+    const toDel = overSnap.filter(([id, ts]) => {
+      const d = S.over.get(id) || {};
+      if (d.deleted && !d.purged) return newIds.has(id); // en la papelera: se conserva, salvo que el Excel lo vuelva a traer
+      if (d.deleted) return true;
+      return replace || (d.updatedAt || 0) === ts;
+    }).map(([id]) => id);
+    for (let i = 0; i < toDel.length; i += 400){
+      const b = writeBatch(S.db);
+      toDel.slice(i, i + 400).forEach(id => b.delete(R("codes/" + id)));
+      await b.commit();
+    }
+    step(1, "Listo");
+    await addLog("importacion", fileName, `Maestro ${MAESTROS[m].name}. ` + (replace ? "Reemplazó el maestro anterior. " : "") + `${num(cl.nuevos.length)} nuevos, ${num(cl.actualizados.length)} actualizados${req ? ", autorizado por el dueño" : ""}`);
+    toast(`Carga terminada en ${MAESTROS[m].name}: ${num(cl.nuevos.length + cl.actualizados.length)} códigos.`, { action:{ label:"Descargar maestro", fn:() => downloadMaster() } });
+    closeModal();
+    return true;
+  } catch (e){
+    toast(errText(e), { danger:true });
+    modal.querySelectorAll(".m-foot button").forEach(b => b.disabled = false);
+    return false;
+  }
+}
+
+/* ================= requests ================= */
+function describeReq(r){
+  const p = r.payload || {};
+  if (r.type === "import") return `${p.fileName || "Archivo"}: ${num((p.rows || []).length)} filas para ${MAESTROS[p.maestro || "alopsa"].name}${p.replace ? ", borra el maestro anterior" : ""}`;
+  if (r.type === "delete") return `${p.codigo}${p.insumo ? " — " + p.insumo : ""}`;
+  return `${p.codigo || "(código por asignar)"} — ${p.insumo}${p.empresa ? " · " + empresaShort(p.empresa) : ""}${p.subfamilia ? ", " + p.subfamilia : ""}`;
+}
+function renderRequests(){
+  const arr = (S.owner || authorized()) && S.owner ? S.requests : S.requests.filter(r => r.by === S.uid);
+  const pend = arr.filter(r => r.status === "pending"), done = arr.filter(r => r.status !== "pending").slice(0, 60);
+  const mk = r => h("div", { class:"req" },
+    h("div", { class:"body" },
+      h("div", { class:"title" }, r.unauthorized ? h("span", { class:"alert-mark", text:"Sin autorización. " }) : null, typeLabel(r.type), r.payload?.foto && r.payload.foto !== "__quitar__" ? h("span", { class:"cam", text:"📷" }) : null),
+      h("div", { class:"mono", style:"margin-top:4px;font-size:14.5px", text:describeReq(r) }),
+      h("div", { class:"sub", text:`${nameOf(r.by)}, ${fmtDate(r.ts)}${r.decidedAt ? `. ${r.status === "approved" ? "Aprobada" : "Rechazada"} ${fmtDate(r.decidedAt)}` : ""}${r.codigoAsignado ? `. Código asignado: ${r.codigoAsignado}` : ""}` })),
+    h("span", { class:"state " + r.status, text:{ pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada" }[r.status] }),
+    S.owner && r.status === "pending" ? h("button", { class:"btn small primary", onclick:() => reviewRequest(r) }, "Revisar y autorizar") : null);
+  const out = [h("h3", { style:"margin:20px 0 8px;font-size:17px", text:S.owner ? "Esperan tu autorización" : "Tus solicitudes pendientes" }),
+    h("div", { class:"list" }, pend.length ? pend.map(mk) : h("div", { class:"empty", text:"No hay solicitudes pendientes." }))];
+  if (done.length) out.push(h("h3", { style:"margin:28px 0 8px;font-size:17px", text:"Historial" }), h("div", { class:"list" }, done.map(mk)));
+  $("#view").replaceChildren(...out);
+}
+function reviewRequest(r){
+  if (!S.owner) return;
+  const p = r.payload || {};
+  const approve = h("button", { class:"btn primary" }, "Autorizar");
+  const reject = h("button", { class:"btn danger" }, "Rechazar");
+  const head = r.unauthorized ? [h("div", { class:"note danger", text:`${nameOf(r.by)} no es una persona autorizada. Si no apruebas, nada de esto se publica.` })] : [];
+  const decide = async (status, extra = {}) => {
+    await dupd("requests/" + r.id, { status, decidedAt:Date.now(), decidedBy:S.uid, ...extra });
+    await addLog(status === "approved" ? "aprobada" : "rechazada", extra.codigoAsignado || p.codigo || p.insumo || p.fileName || "", `${typeLabel(r.type)} de ${nameOf(r.by)}`);
+  };
+  reject.addEventListener("click", async () => {
+    approve.disabled = reject.disabled = true;
+    try { await decide("rejected"); toast("Solicitud rechazada. No se publicó nada."); closeModal(); }
+    catch (e){ toast(errText(e), { danger:true }); approve.disabled = reject.disabled = false; }
+  });
+  const foot = [h("button", { class:"btn", onclick:closeModal }, "Cerrar"), reject, approve];
+  const intro = `Pedida por ${nameOf(r.by)}, ${fmtDate(r.ts)}.`;
+
+  if (r.type === "add" || r.type === "edit"){
+    const isEdit = r.type === "edit";
+    if (isEdit && !S.codes.has(p.id)){ approve.disabled = true; openModal({ title:typeLabel(r.type), intro, body:[...head, h("p", { class:"msg err", text:"El código ya no existe." })], foot }); return; }
+    const photoInit = p.foto && p.foto !== "__quitar__" ? p.foto : null;
+    const form = buildForm({ init:{ ...(isEdit ? S.codes.get(p.id) : {}), ...p, foto:isEdit ? S.codes.get(p.id).foto : false }, editId:isEdit ? p.id : null, lockCode:isEdit, requestId:r.id, photoInit,
+      onChange: v => { approve.disabled = !v.ok; } });
+    if (p.foto) form.photo.changed = true;
+    if (p.foto === "__quitar__") form.photo.data = null;
+    const before = isEdit ? (() => { const ex = S.codes.get(p.id); return h("p", { class:"msg", text:`Antes: ${ex.insumo}${ex.familia ? ", " + ex.familia : ""}${ex.subfamilia ? ", " + ex.subfamilia : ""}` }); })() : null;
+    approve.textContent = isEdit ? "Autorizar cambios" : "Autorizar y crear código";
+    approve.addEventListener("click", async () => {
+      const v = form.check(); if (!v.ok) return;
+      approve.disabled = reject.disabled = true;
+      const d = form.data();
+      try {
+        if (isEdit){ await updateCode(p.id, d, { by:r.by, approvedBy:S.uid }, form.photo); await addLog("edicion", S.codes.get(p.id)?.codigo || p.codigo, clean(d.insumo) + " (autorizado)"); await decide("approved"); }
+        else { await createCode(d, { by:r.by, approvedBy:S.uid, source:"solicitud" }, form.photo); await addLog("alta", normCode(d.codigo), clean(d.insumo) + " (autorizado)"); await decide("approved", { codigoAsignado:normCode(d.codigo) }); }
+        toast(isEdit ? "Cambios autorizados." : `Código ${normCode(d.codigo)} creado y autorizado.`, { action:{ label:"Descargar maestro", fn:() => downloadMaster() } });
+        closeModal();
+      } catch (e){ toast(errText(e), { danger:true }); approve.disabled = reject.disabled = false; }
+    });
+    openModal({ title:isEdit ? `Autorizar cambios en ${p.codigo}` : "Autorizar código nuevo",
+      intro: intro + (isEdit ? "" : " Puedes asignar o corregir el código y los datos antes de autorizar."), body:[...head, before, ...form.nodes], foot });
+    form.check();
+    if (!isEdit && !p.codigo) form.f.codigo.focus();
+    return;
+  }
+  const body = [...head]; let ok = true, importCl = null;
+  if (r.type === "delete"){
+    ok = S.codes.has(p.id);
+    body.push(h("p", null, "Se enviará a la papelera ", h("span", { class:"code", text:p.codigo }), " ", p.insumo || "", ". Se podrá recuperar."));
+    if (!ok) body.push(h("p", { class:"msg err", text:"El código ya no existe." }));
+  } else if (r.type === "restore"){
+    ok = !!trashData(p.id) && !S.codes.has(p.id);
+    body.push(h("p", null, "Se recuperará ", h("span", { class:"code", text:p.codigo }), " ", p.insumo || "", "."));
+    if (!ok) body.push(h("p", { class:"msg err", text:"Ese código ya no está en la papelera." }));
+  } else if (r.type === "import"){
+    const pm = p.maestro || "alopsa";
+    importCl = classify(p.rows || [], !!p.replace, pm);
+    if (p.replace){ const keep = new Set(importCl.nuevos.map(x => x.id)); body.push(h("div", { class:"note danger", text:`Pide borrar el maestro anterior de ${MAESTROS[pm].name}: se eliminarán ${num([...S.codes].filter(([id, c]) => c.maestro === pm && !keep.has(id)).length)} códigos que no están en este archivo. Esto no se puede deshacer.` })); }
+    body.push(h("p", { class:"msg", text:`${p.fileName}: ${num((p.rows || []).length)} filas.` }), statsBox(importCl));
+    const sample = [...importCl.nuevos, ...importCl.actualizados].slice(0, 15);
+    if (sample.length) body.push(h("div", { class:"tbl" }, h("table", null, h("thead", null, h("tr", null, h("th", { text:"Código" }), h("th", { text:"Descripción" }), h("th", { text:"Subfamilia" }))),
+      h("tbody", null, sample.map(x => h("tr", null, h("td", { class:"mono", text:x.r.codigo }), h("td", { text:x.r.insumo }), h("td", { text:x.r.subfamilia })))))));
+    if (importCl.conflictos.length) body.push(h("p", { class:"msg warn", text:`${num(importCl.conflictos.length)} filas tienen conflicto y se omitirán.` }));
+    ok = importCl.nuevos.length + importCl.actualizados.length > 0;
+  }
+  approve.disabled = !ok; if (!ok) approve.textContent = "No se puede aprobar";
+  approve.addEventListener("click", async () => {
+    approve.disabled = reject.disabled = true;
+    try {
+      if (r.type === "delete"){ await deleteCode(p.id, { by:r.by }); await addLog("baja", p.codigo, (p.insumo || "") + " (autorizado)"); await decide("approved"); toast("Eliminación autorizada. El código está en la papelera."); closeModal(); }
+      else if (r.type === "restore"){ await restoreCode(p.id, { by:r.by, approvedBy:S.uid }); await addLog("recuperacion", p.codigo, (p.insumo || "") + " (autorizado)"); await decide("approved"); toast(`Código ${p.codigo} recuperado.`); closeModal(); }
+      else if (r.type === "import"){ if (await applyImport(p.fileName, importCl, !!p.replace, r, p.maestro || "alopsa")) await decide("approved"); }
+    } catch (e){ toast(errText(e), { danger:true }); approve.disabled = reject.disabled = false; }
+  });
+  openModal({ title:typeLabel(r.type), intro, body, foot });
+}
+
+/* ================= users (owner) ================= */
+function renderUsers(){
+  if (!S.owner){ setTab("codigos"); return; }
+  const arr = [...S.users.entries()].filter(([id]) => id !== S.uid).sort((a,b) => (a[1].role === "pendiente" ? 0 : 1) - (b[1].role === "pendiente" ? 0 : 1) || (a[1].name || "").localeCompare(b[1].name || ""));
+  const rows = arr.map(([id, u]) => {
+    const s = h("select", { "aria-label":`Permiso de ${u.name || u.email}` }, Object.entries(ROLES).map(([k, t]) => h("option", { value:k, text:t, selected:u.role === k })));
+    s.addEventListener("change", async () => {
+      s.disabled = true;
+      try { await dupd("users/" + id, { role:s.value }); await addLog("usuario", "", `${u.name || u.email}: ${ROLES[s.value]}`); toast(`Permiso de ${u.name || u.email} actualizado.`); }
+      catch (e){ toast(errText(e), { danger:true }); s.value = u.role; }
+      s.disabled = false;
+    });
+    return h("div", { class:"urow" }, h("div", null, h("b", { text:u.name || "Sin nombre" }), u.role === "pendiente" ? h("span", { class:"state pending", style:"margin-left:8px", text:"Espera acceso" }) : null), h("div", { class:"em", text:u.email || "" }), s);
+  });
+  $("#view").replaceChildren(
+    h("p", { class:"overview", text:"Cada persona se registra con su correo y aparece aquí. Elige qué puede hacer: Autorizado crea y edita códigos directamente; Colaborador solo puede solicitar, y tú autorizas; Solo lectura consulta y descarga." }),
+    h("div", { class:"list" }, rows.length ? rows : h("div", { class:"empty", text:"Todavía no se ha registrado nadie más. Comparte la dirección de la página con tu equipo." })));
+}
+
+/* ================= papelera ================= */
+function renderTrash(){
+  const q = normText(S.q).split(" ").filter(Boolean);
+  const all = trashItems();
+  const arr = all.filter(([, d]) => !q.length || q.every(w => (normText(d.codigo + " " + (d.insumo || "")) + " " + String(d.codigo).toLowerCase()).includes(w)));
+  if (typeof fetchNames === "function"){ const miss = all.map(([, d]) => d.deletedBy).filter(x => x && !S.names[x]); if (miss.length) fetchNames(miss).then(() => { if (S.tab === "papelera") renderTrash(); }); }
+  const intro = h("p", { class:"overview", text: all.length
+    ? `${num(all.length)} ${all.length === 1 ? "código eliminado" : "códigos eliminados"}. Puedes recuperarlos con todos sus datos y su foto.${S.owner ? " Si eliminas uno definitivamente, ya no se podrá recuperar." : ""}`
+    : "La papelera está vacía. Cuando se elimine un código, quedará aquí y se podrá recuperar." });
+  const list = h("div", { class:"list" });
+  if (all.length && !arr.length) list.append(h("div", { class:"empty", text:`Nada en la papelera coincide con “${S.q}”.` }));
+  for (const [id, d] of arr.slice(0, 300)){
+    const rec = h("button", { class:"btn small primary" }, authorized() ? "Recuperar" : "Solicitar recuperación");
+    rec.addEventListener("click", async () => {
+      rec.disabled = true;
+      try {
+        if (authorized()){ await restoreCode(id); await addLog("recuperacion", d.codigo, d.insumo || ""); toast(`Código ${d.codigo} recuperado.`); }
+        else { await submitRequest("restore", { id, codigo:d.codigo, insumo:d.insumo || "" }); toast("Solicitud enviada. El dueño debe autorizar la recuperación."); rec.disabled = false; }
+      } catch (e){ toast(errText(e), { danger:true }); rec.disabled = false; }
+    });
+    list.append(h("div", { class:"req" },
+      h("div", { class:"body" },
+        h("div", { class:"title" }, h("span", { class:"code", text:d.codigo }), " ", h("span", { class:"fam emp emp-" + (d.maestro || "alopsa"), text:empresaShort(empresaOf({ ...d, maestro:d.maestro || "alopsa" })) }), " ", d.insumo || h("em", { class:"meta", text:"Sin descripción" }), d.foto ? h("span", { class:"cam", text:"📷" }) : null),
+        h("div", { class:"sub", text:`Eliminado ${ago(d.deletedAt)}${d.deletedBy ? " por " + nameOf(d.deletedBy) : ""}${[d.familia, d.subfamilia].filter(Boolean).length ? ". " + [d.familia, d.subfamilia].filter(Boolean).join(", ") : ""}` })),
+      h("span", { class:"acts", style:"display:flex;gap:6px;flex-wrap:wrap" },
+        canRequest() ? rec : null,
+        S.owner ? h("button", { class:"btn small danger", onclick:() => openPurge(id, d) }, "Eliminar definitivamente") : null)));
+  }
+  if (arr.length > 300) list.append(h("div", { class:"empty", text:`Y ${num(arr.length - 300)} más. Usa la búsqueda para encontrarlos.` }));
+  $("#view").replaceChildren(intro, all.length ? list : null);
+}
+function openPurge(id, d){
+  const inp = h("input", { id:"fPurge", class:"mono", autocomplete:"off" });
+  const ok = h("button", { class:"btn danger solid", disabled:true }, "Eliminar definitivamente");
+  inp.addEventListener("input", () => ok.disabled = normCode(inp.value) !== normCode(d.codigo));
+  ok.addEventListener("click", async () => {
+    ok.disabled = true;
+    try { await purgeCode(id); await addLog("purga", d.codigo, d.insumo || ""); toast(`Código ${d.codigo} eliminado definitivamente.`); closeModal(); }
+    catch (e){ toast(errText(e), { danger:true }); ok.disabled = false; }
+  });
+  openModal({ title:`Eliminar definitivamente ${d.codigo}`, intro:"Esto no se puede deshacer: el código y su foto se borran para siempre. Para confirmarlo, escribe el código.",
+    body:[h("p", null, h("span", { class:"code", text:d.codigo }), " ", d.insumo || ""), h("div", { class:"field" }, h("label", { for:"fPurge", text:"Escribe el código para confirmar" }), inp)],
+    foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), ok] });
+  inp.focus();
+}
+
+/* ================= log ================= */
+const logLabel = { alta:"Alta", edicion:"Edición", baja:"Enviado a la papelera", recuperacion:"Recuperado de la papelera", purga:"Eliminado definitivamente", importacion:"Carga de Excel", solicitud:"Solicitud enviada", aprobada:"Solicitud aprobada", rechazada:"Solicitud rechazada", alerta:"Alerta", usuario:"Permiso de usuario" };
+function renderLog(){
+  const view = $("#view");
+  if (!S.log.length){ view.replaceChildren(h("div", { class:"list", style:"margin-top:16px" }, h("div", { class:"empty", text:"Todavía no hay movimientos." }))); return; }
+  view.replaceChildren(h("div", { class:"list", style:"margin-top:16px" }, S.log.map(l => h("div", { class:"req" },
+    h("div", { class:"body" },
+      h("div", { class:"title" }, l.type === "alerta" ? h("span", { class:"alert-mark", text:"Alerta. " }) : null, logLabel[l.type] || l.type, l.codigo ? h("span", { class:"code", style:"margin-left:10px", text:l.codigo }) : null),
+      h("div", { class:"sub", text:`${nameOf(l.by)}, ${fmtDate(l.ts)}${l.detalle ? ". " + l.detalle : ""}` }))))));
+}
+
+/* ================= Excel download (locked) ================= */
+let ownerPwd = null;
+async function loadOwnerPwd(){ try { const s = await dget("private/" + S.uid); ownerPwd = s.exists() ? (s.data().excelPassword || null) : null; } catch {} return ownerPwd; }
+function openSettings(after){
+  const inp = h("input", { id:"fPwd", type:"text", value:ownerPwd || "", autocomplete:"off" });
+  const save = h("button", { class:"btn primary" }, "Guardar");
+  save.addEventListener("click", async () => {
+    const v = inp.value.trim();
+    if (v.length < 6){ toast("Usa al menos 6 caracteres.", { danger:true }); return; }
+    save.disabled = true;
+    try { await dset("private/" + S.uid, { excelPassword:v }); ownerPwd = v; toast("Contraseña guardada."); closeModal(); if (after) after(); }
+    catch (e){ toast(errText(e), { danger:true }); save.disabled = false; }
+  });
+  openModal({ title:"Contraseña del Excel", intro:"Con ella se bloquean las hojas del maestro que descargues. Solo tú la ves; las copias que descarguen otras personas se bloquean con una clave que nadie conoce.",
+    body:h("div", { class:"field" }, h("label", { for:"fPwd", text:"Contraseña" }), inp), foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), save] });
+  inp.focus();
+}
+$("#btnSettings").addEventListener("click", () => openSettings());
+function randomPwd(){ const a = new Uint8Array(18); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)); }
+async function excelHash(pwd, saltB64, spin){
+  const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+  const pw = new Uint8Array(pwd.length * 2); for (let i = 0; i < pwd.length; i++){ const c = pwd.charCodeAt(i); pw[2*i] = c & 255; pw[2*i+1] = c >> 8; }
+  const first = new Uint8Array(salt.length + pw.length); first.set(salt); first.set(pw, salt.length);
+  let hh = new Uint8Array(await crypto.subtle.digest("SHA-512", first));
+  const b = new Uint8Array(68), dv = new DataView(b.buffer);
+  for (let i = 0; i < spin; i++){ b.set(hh, 0); dv.setUint32(64, i, true); hh = new Uint8Array(await crypto.subtle.digest("SHA-512", b)); }
+  return btoa(String.fromCharCode(...hh));
+}
+// Bloquea la estructura del libro (no se pueden agregar, borrar ni renombrar hojas) y lo marca como "abrir solo lectura recomendado".
+async function lockWorkbook(buf, pwd){
+  if (typeof JSZip === "undefined") return buf;
+  const zip = await JSZip.loadAsync(buf);
+  let x = await zip.file("xl/workbook.xml").async("string");
+  const s = new Uint8Array(16); crypto.getRandomValues(s); const salt = btoa(String.fromCharCode(...s));
+  const hash = await excelHash(pwd, salt, 100000);
+  x = x.replace(/<workbookPr[^>]*\/>/, m => `<fileSharing readOnlyRecommended="1"/>${m}<workbookProtection workbookAlgorithmName="SHA-512" workbookHashValue="${hash}" workbookSaltValue="${salt}" workbookSpinCount="100000" lockStructure="1"/>`);
+  zip.file("xl/workbook.xml", x);
+  return await zip.generateAsync({ type:"arraybuffer", compression:"DEFLATE" });
+}
+// Elegir qué descargar: un solo archivo con una hoja por maestro, o un maestro solo.
+function openDownload(){
+  const cnt = m => [...S.codes.values()].filter(c => c.maestro === m).length;
+  const opt = (v, t, sub) => h("label", { class:"pick" }, h("input", { type:"radio", name:"dlm", value:v, checked: v === (S.m || "ambos") }), h("span", null, h("b", { text:t }), h("small", { text:sub })));
+  const go = h("button", { class:"btn primary" }, "Descargar");
+  go.addEventListener("click", () => { const v = modal.querySelector('input[name="dlm"]:checked').value; closeModal(); downloadMaster(v === "ambos" ? MKEYS : [v]); });
+  openModal({ title:"Descargar maestro de códigos", intro:"Un solo archivo de Excel, bloqueado, con una hoja por empresa.",
+    body:[opt("ambos", "Los dos maestros", `Hoja Grúas (${num(cnt("gruas"))}) y hoja ALOPSA (${num(cnt("alopsa"))})`),
+      opt("gruas", "Solo Grúas", `Caribe Gru y Manabique Logistics · ${num(cnt("gruas"))} códigos`),
+      opt("alopsa", "Solo ALOPSA", `Asistencia y Logística Portuaria · ${num(cnt("alopsa"))} códigos`)],
+    foot:[h("button", { class:"btn", onclick:closeModal }, "Cancelar"), go] });
+}
+async function downloadMaster(which){
+  if (!Array.isArray(which)) which = MKEYS;
+  if (typeof ExcelJS === "undefined"){ toast("No se pudo cargar el generador de Excel. Recarga la página.", { danger:true }); return; }
+  let pwd;
+  if (S.owner){ pwd = ownerPwd || await loadOwnerPwd(); if (!pwd){ openSettings(() => downloadMaster(which)); return; } }
+  else pwd = randomPwd();
+  const btn = $("#btnDownload"); btn.disabled = true; btn.textContent = "Preparando…";
+  try {
+    await sleep(30);
+    const all = [...S.codes.entries()].sort((a,b) => a[1].codigo.localeCompare(b[1].codigo, "es", { numeric:true }));
+    const estado = c => (c.updatedAt - c.createdAt > 2000) ? "Actualizado" : (c.source === "excel" ? "Original" : "Nuevo");
+    const wb = new ExcelJS.Workbook(); wb.creator = "Programa de creación de códigos"; wb.created = new Date();
+    const prot = { selectLockedCells:true, selectUnlockedCells:true, autoFilter:true, sort:false, formatCells:false, formatColumns:false, formatRows:false, insertRows:false, insertColumns:false, deleteRows:false, deleteColumns:false, spinCount:100000 };
+    const style = ws => {
+      ws.getRow(1).font = { name:"Arial", bold:true, color:{ argb:"FFFFFFFF" } };
+      ws.getRow(1).fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF0D6B56" } };
+      ws.views = [{ state:"frozen", ySplit:1 }];
+      ws.autoFilter = { from:{ row:1, column:1 }, to:{ row:1, column:ws.columnCount } };
+    };
+    for (const m of which){
+      const ws = wb.addWorksheet(m === "gruas" ? "Maestro Grúas" : "Maestro ALOPSA");
+      ws.columns = [{ header:"Empresa", key:"em", width:26 }, { header:"Código", key:"c", width:18 }, { header:"Descripción", key:"d", width:50 }, { header:"Familia", key:"fa", width:20 }, { header:"Subfamilia", key:"sf", width:14 },
+        { header:"Foto", key:"ft", width:7 }, { header:"Estado", key:"e", width:12 }, { header:"Otro código con la misma descripción", key:"o", width:30 }, { header:"Última actualización", key:"u", width:18 }];
+      for (const [id, c] of all) if (c.maestro === m) ws.addRow({ em:empresaOf(c), c:c.codigo, d:c.insumo, fa:c.familia, sf:c.subfamilia, ft:c.foto ? "Sí" : "", e:estado(c),
+        o:dupsOf(id).map(x => S.codes.get(x).codigo).join(", "), u:estado(c) === "Original" ? "" : fmtDate(c.updatedAt) });
+      style(ws);
+      ws.eachRow(r => { if (r.number > 1) r.font = { name:"Arial", size:10 }; });
+      await ws.protect(pwd, prot);
+    }
+    let buf = await wb.xlsx.writeBuffer();
+    buf = await lockWorkbook(buf, pwd);
+    const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const url = URL.createObjectURL(new Blob([buf], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const tag = which.length > 1 ? "" : (which[0] === "gruas" ? "_Gruas" : "_ALOPSA");
+    const a = h("a", { href:url, download:`Maestro_de_codigos${tag}_${stamp}.xlsx` }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    addLog("descarga", "", "Descargó el maestro " + which.map(m => MAESTROS[m].name).join(" y "));
+  } catch (e){ console.error(e); toast("No se pudo generar el Excel.", { danger:true }); }
+  finally { btn.disabled = !S.loaded || !S.codes.size; btn.textContent = "Descargar maestro"; }
+}
+logLabel.descarga = "Descarga del maestro";
+$("#btnDownload").addEventListener("click", openDownload);
+$("#btnAdd").addEventListener("click", () => openCodeForm(null));
+let qTimer;
+$("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value; S.limit = 200; if (S.tab === "papelera") renderTrash(); else if (S.tab !== "codigos") setTab("codigos"); else renderCodes(); }, 150); });
+
+/* ================= screens ================= */
+function show(id){ for (const s of ["#setup", "#authScreen", "#waitScreen", "#app"]) $(s).hidden = s !== id; }
+const authMsg = c => ({
+  "auth/invalid-credential":"Correo o contraseña incorrectos.", "auth/wrong-password":"Correo o contraseña incorrectos.", "auth/user-not-found":"No hay una cuenta con ese correo.",
+  "auth/email-already-in-use":"Ya existe una cuenta con ese correo. Inicia sesión.", "auth/weak-password":"La contraseña debe tener al menos 6 caracteres.",
+  "auth/invalid-email":"El correo no es válido.", "auth/too-many-requests":"Demasiados intentos. Espera unos minutos.", "auth/network-request-failed":"Sin conexión a internet.",
+  "auth/unauthorized-domain":"Esta dirección web no está autorizada en Firebase. Agrégala en Authentication, Settings, Authorized domains.",
+  "auth/operation-not-allowed":"Activa el inicio de sesión con correo y contraseña en Firebase (Authentication, Sign-in method)."
+}[c] || "No se pudo completar. Intenta de nuevo.");
+function renderAuth(mode = "login"){
+  const name = h("input", { id:"aName", autocomplete:"name" });
+  const email = h("input", { id:"aEmail", type:"email", autocomplete:"email" });
+  const pass = h("input", { id:"aPass", type:"password", autocomplete:mode === "login" ? "current-password" : "new-password" });
+  const msg = h("div", { class:"msg err", role:"alert" });
+  const go = h("button", { class:"btn primary", type:"submit" }, mode === "login" ? "Entrar" : "Crear cuenta");
+  const form = h("form", { onsubmit: async e => {
+    e.preventDefault(); msg.textContent = ""; go.disabled = true;
+    try {
+      if (mode === "login") await signInWithEmailAndPassword(S.auth, email.value.trim(), pass.value);
+      else {
+        if (!name.value.trim()){ msg.textContent = "Escribe tu nombre."; go.disabled = false; return; }
+        S.pendingName = name.value.trim();
+        const cred = await createUserWithEmailAndPassword(S.auth, email.value.trim(), pass.value);
+        await updateProfile(cred.user, { displayName:name.value.trim() });
+      }
+    } catch (err){ msg.textContent = authMsg(err.code); go.disabled = false; }
+  } },
+    mode === "signup" ? h("div", { class:"field" }, h("label", { for:"aName", text:"Tu nombre" }), name) : null,
+    h("div", { class:"field" }, h("label", { for:"aEmail", text:"Correo" }), email),
+    h("div", { class:"field" }, h("label", { for:"aPass", text:"Contraseña" }), pass), msg, go);
+  const forgot = mode === "login" ? h("button", { class:"btn link", type:"button", onclick: async () => {
+    if (!email.value.trim()){ msg.textContent = "Escribe tu correo y vuelve a tocar Olvidé mi contraseña."; return; }
+    try { await sendPasswordResetEmail(S.auth, email.value.trim()); msg.className = "msg ok"; msg.textContent = "Te enviamos un correo para cambiar la contraseña."; }
+    catch (err){ msg.textContent = authMsg(err.code); }
+  } }, "Olvidé mi contraseña") : null;
+  $("#authScreen").replaceChildren(h("div", { class:"auth" },
+    h("p", { class:"sub", style:"margin:0 0 2px", text:CFG.empresa || "" }),
+    h("h2", { text:"Programa de creación de códigos" }),
+    h("p", { class:"sub", text:mode === "login" ? "Inicia sesión para entrar." : "Crea tu cuenta. El dueño te dará acceso." }),
+    form, forgot,
+    h("p", { class:"switch" }, mode === "login" ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? ",
+      h("button", { class:"btn link", type:"button", onclick:() => renderAuth(mode === "login" ? "signup" : "login") }, mode === "login" ? "Crear una" : "Inicia sesión"))));
+  show("#authScreen");
+  (mode === "signup" ? name : email).focus();
+}
+function renderWait(title, text, extra){
+  $("#waitScreen").replaceChildren(h("div", { class:"auth" }, h("h2", { text:title }), h("p", { class:"sub", text }), extra || null,
+    h("button", { class:"btn", style:"margin-top:14px", onclick:() => signOut(S.auth) }, "Salir")));
+  show("#waitScreen");
+}
+
+/* ================= session ================= */
+function stopListeners(){ S.unsubs.forEach(u => { try { u(); } catch {} }); S.unsubs = []; }
+function resetData(){
+  Object.assign(S, { metas:{ alopsa:null, gruas:null }, metaSeen:{}, chunks:new Map(), baseKey:"", base:new Map(), over:new Map(), overSeen:false, codes:new Map(), users:new Map(),
+    requests:[], log:[], loaded:false, firstReqs:true, firstUsers:true, tab:"codigos" });
+}
+async function startApp(){
+  try { const sm = localStorage.getItem("maestro"); if (sm === "" || MKEYS.includes(sm)) S.m = sm; } catch {}
+  show("#app"); renderWho(); renderSwitch(); setTab("codigos"); setLive(false, "Conectando…");
+  const loadTimer = setTimeout(() => { if (!S.loaded) setLive(false, "No se pudo conectar todavía"); }, 12000);
+  const onErr = e => { console.error(e); clearTimeout(loadTimer); setLive(false, e.code === "permission-denied" ? "Sin permiso" : "Desconectado"); };
+  const L = (ref, fn, err) => S.unsubs.push(onSnapshot(ref, fn, err || onErr));
+  if (S.owner){ dset("config/owner", { uid:S.uid, name:S.me.displayName || S.me.email, email:S.me.email }).catch(() => {}); loadOwnerPwd(); }
+  for (const m of MKEYS)
+    L(R(MAESTROS[m].meta), snap => { S.metas[m] = snap.exists() ? snap.data() : null; S.metaSeen[m] = true; clearTimeout(loadTimer); refresh(); });
+  L(C("base_chunks"), snap => { S.chunks = new Map(snap.docs.map(d => [d.id, d.data()])); refresh(); });
+  L(C("codes"), snap => {
+    if (S.overSeen) for (const ch of snap.docChanges()) if (ch.type !== "removed") S.flashIds.add(ch.doc.id);
+    S.over = new Map(snap.docs.map(d => [d.id, d.data()])); S.overSeen = true; refresh();
+  });
+  L(R("config/bodegas"), snap => { S.bodegaNames = (snap.exists() && snap.data().names) || {}; S.bodegaNamesSet = snap.exists(); renderBanner(); if (S.loaded && S.tab === "codigos") renderCodes(); }, () => {});
+  L(R("config/owner"), snap => { S.ownerInfo = snap.exists() ? snap.data() : null; }, () => {});
+  L(C("users"), snap => {
+    if (!S.firstUsers && S.owner) for (const ch of snap.docChanges()) if (ch.type === "added" && ch.doc.data().role === "pendiente") toast(`${ch.doc.data().name || ch.doc.data().email} se registró y espera acceso.`, { ms:9000, action:{ label:"Ver usuarios", fn:() => setTab("usuarios") } });
+    S.firstUsers = false;
+    S.users = new Map(snap.docs.map(d => [d.id, d.data()])); renderBanner();
+    if (S.tab === "usuarios") renderUsers();
+  }, () => {});
+  if (canRequest()){
+    const rq = S.owner ? query(C("requests"), orderBy("ts", "desc"), limit(300)) : query(C("requests"), where("by", "==", S.uid));
+    L(rq, snap => {
+      if (!S.firstReqs){
+        for (const ch of snap.docChanges()){
+          const r = ch.doc.data();
+          if (S.owner && ch.type === "added" && r.status === "pending" && r.by !== S.uid)
+            toast(r.unauthorized ? `Alerta: ${nameOf(r.by)} solicita ${typeLabel(r.type).toLowerCase()} y necesita tu autorización.` : `${nameOf(r.by)} pide autorización: ${typeLabel(r.type).toLowerCase()}.`,
+              { danger:r.unauthorized, ms:10000, action:{ label:"Revisar", fn:() => { setTab("solicitudes"); reviewRequest({ id:ch.doc.id, ...r }); } } });
+          if (!S.owner && ch.type === "modified" && r.status !== "pending")
+            toast(r.status === "approved" ? `El dueño aprobó tu solicitud${r.codigoAsignado ? `: código ${r.codigoAsignado}` : ""}.` : `El dueño rechazó tu solicitud: ${describeReq(r)}.`, { danger:r.status === "rejected", ms:9000 });
+        }
+      }
+      S.firstReqs = false;
+      S.requests = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b) => b.ts - a.ts);
+      renderBanner(); if (S.tab === "solicitudes") renderRequests();
+    }, () => {});
+  }
+  L(query(C("log"), orderBy("ts", "desc"), limit(300)), snap => { S.log = snap.docs.map(d => ({ id:d.id, ...d.data() })); if (S.tab === "movimientos") renderLog(); }, () => {});
+}
+async function onUser(u){
+  stopListeners(); resetData();
+  S.me = u; S.uid = u ? u.uid : null; S.owner = false; S.role = "pendiente";
+  if (!u){ renderAuth("login"); return; }
+  const email = String(u.email || "").toLowerCase();
+  if (OWNER_EMAIL && email === OWNER_EMAIL){
+    if (!u.emailVerified){
+      const resend = h("button", { class:"btn primary", style:"margin-top:8px", onclick: async () => { try { await sendEmailVerification(u); toast("Correo de verificación enviado."); } catch (e){ toast(authMsg(e.code), { danger:true }); } } }, "Enviar correo de verificación");
+      const done = h("button", { class:"btn", style:"margin:8px 0 0 8px", onclick: async () => { await u.reload(); await u.getIdToken(true); onUser(S.auth.currentUser); } }, "Ya lo verifiqué");
+      renderWait("Verifica tu correo", `Eres el dueño del programa. Por seguridad, confirma que ${u.email} es tuyo: te enviaremos un enlace, ábrelo y luego toca Ya lo verifiqué.`, h("div", null, resend, done));
+      return;
+    }
+    S.owner = true; S.role = "dueño";
+    return startApp();
+  }
+  let snap;
+  try { snap = await dget("users/" + u.uid); } catch (e){ renderWait("No se pudo conectar", "Revisa tu internet e intenta de nuevo."); return; }
+  if (!snap.exists()){
+    try { await dset("users/" + u.uid, { name:S.pendingName || u.displayName || "", email:u.email, role:"pendiente", ts:Date.now() }); } catch (e){ console.error(e); }
+    return renderWait("Cuenta creada", "El dueño debe darte acceso. Cuando lo haga, esta página se abrirá sola.", null), watchRole(u);
+  }
+  const role = snap.data().role;
+  if (role === "pendiente" || role === "bloqueado"){
+    renderWait(role === "pendiente" ? "Esperando acceso" : "Sin acceso", role === "pendiente" ? "El dueño todavía no te ha dado acceso. Cuando lo haga, esta página se abrirá sola." : "El dueño quitó tu acceso a este programa.");
+    return watchRole(u);
+  }
+  S.role = role;
+  startApp();
+}
+function watchRole(u){
+  S.unsubs.push(onSnapshot(R("users/" + u.uid), snap => {
+    if (snap.exists() && !["pendiente", "bloqueado"].includes(snap.data().role)) onUser(u);
+  }, () => {}));
+}
+
+/* ================= boot ================= */
+(function boot(){
+  const fb = CFG.firebase || {};
+  if (!fb.apiKey || /PEGA|TU_/i.test(fb.apiKey) || !OWNER_EMAIL || /TU_CORREO|ejemplo/i.test(OWNER_EMAIL)){ show("#setup"); return; }
+  if (CFG.empresa) $("#company").textContent = CFG.empresa;
+  const app = initializeApp(fb);
+  S.auth = getAuth(app);
+  try { S.db = initializeFirestore(app, { localCache:persistentLocalCache({ tabManager:persistentMultipleTabManager() }) }); }
+  catch { S.db = getFirestore(app); }
+  onAuthStateChanged(S.auth, u => onUser(u));
+})();
+
+</script>
+</body>
+</html>
